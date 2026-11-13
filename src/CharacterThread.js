@@ -37,6 +37,8 @@ const { apply_realm_safe_clone } = require("./realm_safe_clone");
 const {
   evaluateSocketHealth,
   shouldRedeployForConnectErrorStreak,
+  shouldRedeployAfterDisconnect,
+  disconnectGameSocket,
   tapSocketInbound,
   SOCKET_CONNECTED_NO_RX_MS,
 } = require("./socket_health");
@@ -207,10 +209,20 @@ async function make_runner(upper, CODE_file, proc_args, is_typescript) {
     switch (m.type) {
       case "closing_client":
         console.log("terminating self");
-        vm.runInContext("on_destroy()", runner_context);
-        process.exit();
-        //vscode says this is unreachable.
-        //with how whack node is better be safe
+        // Softkill / realm hop: disconnect the game socket before dying so the
+        // old realm does not keep a "loose" session until TCP timeout.
+        // Skip the wrapped disconnect→deploy path (intentional close).
+        try {
+          if (upper.caracAL) upper.caracAL._intentional_close = true;
+        } catch (_) {}
+        try {
+          vm.runInContext("on_destroy()", runner_context);
+        } catch (e) {
+          console.error("on_destroy error", e);
+        }
+        disconnectGameSocket(upper);
+        // Brief flush window for the disconnect frame before process death.
+        setTimeout(() => process.exit(0), 75);
         break;
     }
   });
@@ -444,19 +456,20 @@ async function make_game(proc_args) {
     }
     release_login_turn();
     // AL auto_reload uses location.href / CLI kill — neither restarts caracAL.
-    // Always ask the coordinator to softkill+respawn this client.
-    const reason = game_context.disconnect_reason;
-    if (
-      typeof reason == "string" &&
-      reason.startsWith("Too many loose connections")
-    ) {
-      // Some loose sockets may not be ours (browser tab). Jitter avoids a
-      // redeploy stampede that immediately re-trips the same kick.
-      const delay = 1000 + Math.random() * 2000;
+    // Always ask the coordinator to softkill+respawn this client — unless we
+    // are already closing for a softkill/realm hop (socket.disconnect there).
+    const verdict = shouldRedeployAfterDisconnect({
+      intentionalClose: !!extensions._intentional_close,
+      disconnectReason: game_context.disconnect_reason,
+    });
+    if (!verdict.redeploy) {
+      return;
+    }
+    if (verdict.jitterMs != null) {
       console.log(
-        `too many loose connections, redeploying in ${(delay / 1000).toFixed(1)}s`,
+        `too many loose connections, redeploying in ${(verdict.jitterMs / 1000).toFixed(1)}s`,
       );
-      setTimeout(() => extensions.deploy(), delay);
+      setTimeout(() => extensions.deploy(), verdict.jitterMs);
     } else {
       extensions.deploy();
     }

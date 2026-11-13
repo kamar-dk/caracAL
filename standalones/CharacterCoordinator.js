@@ -326,8 +326,10 @@ function migrate_old_storage(path, localStorage) {
         safe_send(proc, {
           type: "closing_client",
         });
+        // closing_client disconnects the game socket then exits after a short
+        // flush delay — keep grace above that so we prefer exit over SIGKILL.
         const ended_graceful = await Promise.race([
-          sleep(500),
+          sleep(750),
           new Promise((resolve) => {
             proc.on("exit", function () {
               console.log("Client terminated gracefully");

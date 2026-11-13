@@ -62,6 +62,53 @@ function shouldRedeployForConnectErrorStreak(args) {
 }
 
 /**
+ * Whether AL's disconnect() wrapper should ask the coordinator to redeploy.
+ * Softkill/closing_client sets intentionalClose so socket.disconnect() does
+ * not stampede a second deploy while the process is already exiting.
+ * @param {{ intentionalClose?: boolean, disconnectReason?: unknown }} args
+ * @returns {{ redeploy: boolean, jitterMs?: number, reason: string }}
+ */
+function shouldRedeployAfterDisconnect(args) {
+  if (args && args.intentionalClose) {
+    return { redeploy: false, reason: "intentional_close" };
+  }
+  const reason = args && args.disconnectReason;
+  if (
+    typeof reason === "string" &&
+    reason.startsWith("Too many loose connections")
+  ) {
+    // Some loose sockets may not be ours (browser tab). Jitter avoids a
+    // redeploy stampede that immediately re-trips the same kick.
+    return {
+      redeploy: true,
+      reason: "loose_connections",
+      jitterMs: 1000 + Math.random() * 2000,
+    };
+  }
+  return { redeploy: true, reason: "disconnect" };
+}
+
+/**
+ * Close the game socket.io client so the old realm drops the session.
+ * Prefer this over process.exit alone (loose-connection kicks).
+ * @param {any} game_context
+ * @returns {boolean} true when disconnect() was invoked
+ */
+function disconnectGameSocket(game_context) {
+  const sock = game_context && game_context.socket;
+  if (!sock || typeof sock.disconnect !== "function") {
+    return false;
+  }
+  try {
+    sock.disconnect();
+    return true;
+  } catch (e) {
+    console.error("disconnectGameSocket failed", e);
+    return false;
+  }
+}
+
+/**
  * Tap inbound engine.io / socket.io packets. Prefer onAny / onevent; else common AL events.
  * @param {any} sock
  * @param {() => void} onRx
@@ -124,5 +171,7 @@ module.exports = {
   CONNECT_ERROR_STREAK_REDEPLOY,
   evaluateSocketHealth,
   shouldRedeployForConnectErrorStreak,
+  shouldRedeployAfterDisconnect,
+  disconnectGameSocket,
   tapSocketInbound,
 };

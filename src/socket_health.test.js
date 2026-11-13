@@ -3,6 +3,8 @@ const assert = require("node:assert/strict");
 const {
   evaluateSocketHealth,
   shouldRedeployForConnectErrorStreak,
+  shouldRedeployAfterDisconnect,
+  disconnectGameSocket,
   tapSocketInbound,
   SOCKET_CONNECTED_NO_RX_MS,
   SOCKET_DOWN_REDEPLOY_MS,
@@ -124,5 +126,39 @@ describe("socket_health", () => {
     engineHandlers.packet();
     sock._onAny();
     assert.equal(n, 2);
+  });
+
+  it("skips redeploy when softkill already closed intentionally", () => {
+    assert.deepEqual(
+      shouldRedeployAfterDisconnect({
+        intentionalClose: true,
+        disconnectReason: "ignored",
+      }),
+      { redeploy: false, reason: "intentional_close" },
+    );
+  });
+
+  it("jitters redeploy for too many loose connections", () => {
+    const verdict = shouldRedeployAfterDisconnect({
+      intentionalClose: false,
+      disconnectReason: "Too many loose connections (5/4)",
+    });
+    assert.equal(verdict.redeploy, true);
+    assert.equal(verdict.reason, "loose_connections");
+    assert.ok(verdict.jitterMs >= 1000 && verdict.jitterMs <= 3000);
+  });
+
+  it("disconnectGameSocket invokes socket.disconnect", () => {
+    let called = 0;
+    const ctx = {
+      socket: {
+        disconnect() {
+          called += 1;
+        },
+      },
+    };
+    assert.equal(disconnectGameSocket(ctx), true);
+    assert.equal(called, 1);
+    assert.equal(disconnectGameSocket({}), false);
   });
 });
