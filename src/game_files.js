@@ -45,12 +45,16 @@ function get_runner_files_fallback() {
 }
 
 function get_game_files_fallback() {
+  // Keep phrases.js ahead of game.js — live game.js calls phrase() at parse time.
+  // Missing it (pre-hardening caches / corrupt manifest fallback) hard-crashes boot.
   return [
     "/js/pixi/fake/pixi.min.js",
     "/js/libraries/combined.js",
     "/js/codemirror/fake/codemirror.js",
-    "/js/old_common_functions.js",
+    "/js/phrases.js",
+    "/js/language_picker.js",
     "/js/common_functions.js",
+    "/js/old_common_functions.js",
     "/js/functions.js",
     "/js/game.js",
     "/js/html.js",
@@ -61,9 +65,42 @@ function get_game_files_fallback() {
   ];
 }
 
+/**
+ * Write then rename so concurrent readers never see a truncated JSON file.
+ * (Live: mid-write client_scripts.json → invalid JSON → fallback without phrases.js
+ * → ReelDeal stuck Loading on phrase is not defined.)
+ */
+async function writeFileAtomic(filePath, data, encoding = "utf8") {
+  const tmp = `${filePath}.${process.pid}.${Date.now()}.tmp`;
+  await fs.writeFile(tmp, data, encoding);
+  try {
+    await fs.rename(tmp, filePath);
+  } catch (e) {
+    // WSL/Windows bind mounts often cannot rename over an existing file.
+    await fs.copyFile(tmp, filePath);
+    try {
+      await fs.unlink(tmp);
+    } catch (_) {}
+  }
+}
+
 function locate_client_scripts_manifest(base_url, version) {
   const base_host_name = getHostname(base_url);
   return `./game_files/${base_host_name}/${version}/client_scripts.json`;
+}
+
+function parse_client_scripts_manifest(text) {
+  const raw = JSON.parse(text);
+  if (
+    !raw ||
+    !Array.isArray(raw.game) ||
+    !Array.isArray(raw.runner) ||
+    raw.game.length === 0 ||
+    raw.runner.length === 0
+  ) {
+    return null;
+  }
+  return raw;
 }
 
 function read_client_scripts_manifest(base_url, version) {
@@ -72,26 +109,29 @@ function read_client_scripts_manifest(base_url, version) {
     return null;
   }
   try {
-    const raw = JSON.parse(fs_sync.readFileSync(manifest_path, "utf8"));
-    if (
-      !raw ||
-      !Array.isArray(raw.game) ||
-      !Array.isArray(raw.runner) ||
-      raw.game.length === 0 ||
-      raw.runner.length === 0
-    ) {
+    return parse_client_scripts_manifest(
+      fs_sync.readFileSync(manifest_path, "utf8"),
+    );
+  } catch (e) {
+    // Concurrent ensure_latest may still be finishing a write — one short retry.
+    try {
+      const until = Date.now() + 25;
+      while (Date.now() < until) {
+        /* spin */
+      }
+      return parse_client_scripts_manifest(
+        fs_sync.readFileSync(manifest_path, "utf8"),
+      );
+    } catch (e2) {
+      console.warn("invalid client_scripts.json for version " + version, e2);
       return null;
     }
-    return raw;
-  } catch (e) {
-    console.warn("invalid client_scripts.json for version " + version, e);
-    return null;
   }
 }
 
 async function write_client_scripts_manifest(base_url, version, manifest) {
   const manifest_path = locate_client_scripts_manifest(base_url, version);
-  await fs.writeFile(
+  await writeFileAtomic(
     manifest_path,
     JSON.stringify(
       {
@@ -210,7 +250,7 @@ async function write_html_globals(base_url, version, html) {
   const script =
     "// Auto-extracted from official page HTML — do not edit.\n" +
     extractPageGlobals(html);
-  await fs.writeFile(globals_path, script, "utf8");
+  await writeFileAtomic(globals_path, script, "utf8");
   return globals_path;
 }
 
@@ -296,3 +336,4 @@ exports.get_runner_files = get_runner_files;
 exports.get_game_files = get_game_files;
 exports.get_game_files_fallback = get_game_files_fallback;
 exports.get_runner_files_fallback = get_runner_files_fallback;
+exports.writeFileAtomic = writeFileAtomic;

@@ -761,7 +761,15 @@ process.on("message", async (msg) => {
     );
     const new_log = LogUtils.log.child({ cname, clid });
     LogUtils.log = new_log;
-    await make_game(msg.arguments);
+    try {
+      await make_game(msg.arguments);
+    } catch (e) {
+      // make_game failures used to only hit unhandledRejection and leave the
+      // child half-alive (BWI Loading forever — live: phrase is not defined).
+      console.error("make_game failed — exiting so coordinator can restart", e);
+      release_login_turn();
+      process.exit(1);
+    }
   }
 });
 
