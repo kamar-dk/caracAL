@@ -16,5 +16,8 @@
 <div class="gold">{{ beat().gold | number }} gold</div>
 
 @if (beat().hunt; as hunt) {
-<div class="hunt">Hunt: {{ hunt.name }} ({{ hunt.left }} left)</div>
+<div class="bar hunt-bar">
+    <div class="fill" [style.width.%]="pct(huntDone(), huntTotal)"></div>
+    <span>{{ hunt.name }}: {{ huntDone() }} / {{ huntTotal }}</span>
+</div>
 }
