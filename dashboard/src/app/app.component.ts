@@ -1,14 +1,21 @@
 import { Component, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
+import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { MatListModule } from '@angular/material/list';
+import { MatIconModule } from '@angular/material/icon';
 import { BeatService } from './services/beat.service';
-import { CharacterCardComponent } from './components/character-card/character-card.component';
 
 @Component({
   selector: 'app-root',
-  imports: [DecimalPipe, CharacterCardComponent],
+  imports: [DecimalPipe, RouterOutlet, RouterLink, RouterLinkActive, MatListModule, MatIconModule],
   templateUrl: './app.component.html',
   styleUrl: './app.component.scss',
 })
 export class AppComponent {
   readonly beats = inject(BeatService);
+
+  readonly links = [
+    { path: '/characters', label: 'Characters', icon: 'groups' },
+    { path: '/bank', label: 'Bank', icon: 'account_balance' },
+  ];
 }

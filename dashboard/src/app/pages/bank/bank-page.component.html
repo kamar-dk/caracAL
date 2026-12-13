@@ -1,0 +1,30 @@
+@if (bank(); as b) {
+  <div class="bank-header">
+    <h2>Bank</h2>
+    <span class="gold">Gold: {{ b.gold | number }}</span>
+    <span class="muted"
+      >{{ used() }} / {{ total() }} slots · updated
+      {{ b.at | date: "short" }}</span
+    >
+  </div>
+
+  <div class="packs">
+    @for (pack of packs(); track pack.key) {
+      <mat-card appearance="outlined">
+        <mat-card-content>
+          <div class="pack-head">
+            <span>{{ pack.label }}</span>
+            <span class="muted">{{ pack.used }} / 42</span>
+          </div>
+          <div class="grid">
+            @for (slot of pack.slots; track $index) {
+              <app-item-icon [item]="slot" />
+            }
+          </div>
+        </mat-card-content>
+      </mat-card>
+    }
+  </div>
+} @else {
+  <p>No bank data yet. Send a character into a bank map once.</p>
+}

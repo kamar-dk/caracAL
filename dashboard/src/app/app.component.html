@@ -1,15 +1,30 @@
 <header>
   <h1>Adventure Land</h1>
   <span class="status" [class.online]="beats.connected()">
-    {{ beats.connected() ? 'connected' : 'disconnected' }}
+    {{ beats.connected() ? "connected" : "disconnected" }}
   </span>
   <span class="total">Gold: {{ beats.totalGold() | number }}</span>
 </header>
 
-<main>
-  @for (c of beats.characters(); track c.name) {
-  <app-character-card [beat]="c" />
-  } @empty {
-  <p>Waiting for characters…</p>
-  }
-</main>
+<div class="layout">
+  <nav>
+    <mat-nav-list>
+      @for (link of links; track link.path) {
+        <a
+          mat-list-item
+          [routerLink]="link.path"
+          routerLinkActive
+          #rla="routerLinkActive"
+          [activated]="rla.isActive"
+        >
+          <mat-icon matListItemIcon>{{ link.icon }}</mat-icon>
+          <span matListItemTitle>{{ link.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+  </nav>
+
+  <main>
+    <router-outlet />
+  </main>
+</div>

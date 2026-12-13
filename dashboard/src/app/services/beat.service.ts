@@ -1,10 +1,14 @@
 import { Injectable, signal, computed } from '@angular/core';
 import { io } from 'socket.io-client';
 import { StatBeat } from '../models/stat-beat.model';
+import { BankSnapshot } from '../models/bank.model';
+import { Atlas } from '../models/atlas.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
     private readonly beats = signal<Record<string, StatBeat>>({});
+    readonly bank = signal<BankSnapshot | null>(null);
+    readonly atlas = signal<Atlas | null>(null);
 
     readonly connected = signal(false);
 
@@ -25,6 +29,8 @@ export class BeatService {
         socket.on('beat', (b: StatBeat) =>
             this.beats.update((all) => ({ ...all, [b.name]: b })),
         );
+        socket.on('bank', (b: BankSnapshot) => this.bank.set(b));
+        socket.on('atlas', (a: Atlas) => this.atlas.set(a));
 
         socket.on('gone', (name: string) =>
             this.beats.update((all) => {

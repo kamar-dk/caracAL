@@ -1,0 +1,51 @@
+:host {
+    display: block;
+}
+
+mat-card {
+    --mdc-outlined-card-outline-color: #3a3a44;
+}
+
+.bank-header {
+    display: flex;
+    align-items: baseline;
+    gap: 2rem;
+    margin-bottom: 1rem;
+
+    h2 {
+        margin: 0;
+    }
+
+    .gold {
+        font-size: 1.1rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .muted {
+        margin-left: auto;
+    }
+}
+
+.muted {
+    opacity: 0.6;
+    font-size: 0.9rem;
+}
+
+.packs {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(400px, 1fr));
+    gap: 1rem;
+}
+
+.pack-head {
+    display: flex;
+    justify-content: space-between;
+    margin: 0.5rem 0;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(7, 48px);
+    gap: 2px;
+    justify-content: center;
+}

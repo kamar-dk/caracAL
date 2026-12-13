@@ -5,6 +5,13 @@
     color: #e6e6e6;
 }
 
+.layout {
+    display: grid;
+    grid-template-columns: 180px 1fr;
+    gap: 1rem;
+    align-items: start;
+}
+
 header {
     display: flex;
     align-items: baseline;
@@ -31,8 +38,20 @@ header {
     }
 }
 
-main {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(440px, 1fr));
-    gap: 1rem;
+nav {
+    position: sticky;
+    top: 1rem;
+    background: #1e1e24;
+    border: 1px solid #3a3a44;
+    border-radius: 8px;
+    padding: 0.5rem;
+
+    mat-nav-list {
+        padding: 0;
+        --mat-list-active-indicator-color: #2c3e5c;
+        --mat-list-active-indicator-shape: 6px;
+        --mdc-list-list-item-label-text-color: #e6e6e6;
+        --mdc-list-list-item-leading-icon-color: #9aa4b2;
+        --mdc-list-list-item-hover-state-layer-color: #ffffff;
+    }
 }
