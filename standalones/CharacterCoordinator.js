@@ -3,6 +3,7 @@ const account_info = require("../account_info");
 const game_files = require("../src/game_files");
 const bwi = require("bot-web-interface");
 const monitoring_util = require("../src/monitoring_util");
+const dashboard_feed = require("../src/dashboard_feed");
 const express = require("express");
 const path = require("path");
 
@@ -180,6 +181,12 @@ function migrate_old_storage(path, localStorage) {
   } catch (e) {
     console.error(`failed to start web services.`, e);
     console.error(`no web services will be available`);
+  }
+
+  try {
+    dashboard_feed.start(1925);
+  } catch (e) {
+    console.error("failed to start dashboard feed", e);
   }
 
   function safe_send(target, data) {
@@ -733,6 +740,9 @@ function migrate_old_storage(path, localStorage) {
           break;
       }
     });
+
+    dashboard_feed.attach(char_name, char_block);
+
     if (bwi_instance.publisher) {
       // Replace any leftover panel from a prior race (should already be null
       // after softkill detach, but keep the slot single-owner).
