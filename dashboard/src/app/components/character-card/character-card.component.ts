@@ -35,4 +35,8 @@ export class CharacterCardComponent {
     pct(value: number, max: number): number {
         return max > 0 ? Math.min(100, (100 * value) / max) : 0;
     }
+
+    pctText(value: number, max: number): number {
+        return Math.floor(this.pct(value, max));
+    }
 }
