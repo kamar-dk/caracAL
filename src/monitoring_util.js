@@ -503,6 +503,18 @@ function register_stat_beat(game_context) {
       result.hpPot = potSummary(character.items, game_context.G, "hp");
       result.mpPot = potSummary(character.items, game_context.G, "mp");
 
+      const hunt = character.s && character.s.monsterhunt;
+      const gMonsters = game_context.G && game_context.G.monsters;
+      result.hunt = hunt
+        ? {
+          name:
+            (gMonsters && gMonsters[hunt.id] && gMonsters[hunt.id].name) ||
+            hunt.id,
+          left: hunt.c,
+          ms: hunt.ms, // time left on the hunt, if the game provides it
+        }
+        : null;
+
       // One-shot Adventure Land icon atlas for BWI clients.
       if (!game_context.caracAL._bwiAtlasSent && game_context.G) {
         const atlasApi = loadAtlasHelpers();
@@ -678,7 +690,7 @@ function register_stat_beat(game_context) {
           keepalive: true,
           error: String((e && e.message) || e),
         });
-      } catch (_) {}
+      } catch (_) { }
     }
   }, STAT_BEAT_INTERVAL);
 }
@@ -700,6 +712,9 @@ function create_monitor_ui(bwi, char_name, child_block, enable_map) {
   let xp_histo = [];
   let xp_ph = 0;
   let gold_histo = [];
+  /** Monster hunt progress: kills remaining when the hunt was first seen. */
+  let hunt_total = 0;
+  let hunt_key = null;
   let last_beat = null;
   /** Wall clock when last_beat was received — for stale age + timer interpolation. */
   let last_beat_at = 0;
@@ -752,6 +767,16 @@ function create_monitor_ui(bwi, char_name, child_block, enable_map) {
 
       last_beat = m;
       last_beat_at = Date.now();
+
+      // Remember how many kills the current hunt started with
+      const h = m.hunt;
+      if (!h) {
+        hunt_total = 0;
+        hunt_key = null;
+      } else if (hunt_key !== h.name || h.left > hunt_total) {
+        hunt_key = h.name;
+        hunt_total = h.left;
+      }
 
       if (bwi.publisher && typeof bwi.publisher.requestPublish === "function") {
         bwi.publisher.requestPublish();
@@ -987,6 +1012,12 @@ function create_monitor_ui(bwi, char_name, child_block, enable_map) {
       type: "leftMiddleRightText",
     },
     {
+      name: "hunt",
+      type: "labelProgressBar",
+      label: "Hunt",
+      options: { color: "orange" },
+    },
+    {
       name: "favorites",
       type: "itemStrip",
       options: { size: 36 },
@@ -1163,6 +1194,24 @@ function create_monitor_ui(bwi, char_name, child_block, enable_map) {
         middle: "",
         right: `${humanize_int(val_ph(gold_histo), 1)} G/h`,
       },
+      hunt: (() => {
+        const h = last_beat.hunt;
+        if (!h) return [0, "No hunt", ""];
+
+        const total = Math.max(hunt_total, h.left, 1);
+        const done = total - h.left;
+
+        // The beat is a few seconds old, so count the timer down from when it arrived
+        const msLeft =
+          typeof h.ms === "number" ? h.ms - (Date.now() - last_beat_at) : null;
+        const center =
+          msLeft != null && msLeft > 0
+            ? `${h.name} · ${prettyMilliseconds(msLeft, { unitCount: 1 })}`
+            : h.name;
+
+        if (h.left <= 0) return [100, "Turn in!", center];
+        return [(100 * done) / total, `${done} / ${total}`, center];
+      })(),
       favorites: last_beat.favorites || [],
       gear: last_beat.gear || [],
       bag: last_beat.items || [],
