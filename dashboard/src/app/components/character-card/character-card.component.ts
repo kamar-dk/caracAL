@@ -1,10 +1,11 @@
 import { Component, input, effect } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { StatBeat } from '../../models/stat-beat.model';
+import { MatCardModule } from '@angular/material/card';
 
 @Component({
     selector: 'app-character-card',
-    imports: [DecimalPipe],
+    imports: [DecimalPipe, MatCardModule],
     templateUrl: './character-card.component.html',
     styleUrl: './character-card.component.scss',
 })

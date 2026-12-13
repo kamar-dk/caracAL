@@ -1,8 +1,11 @@
 :host {
     display: block;
-    background: #1e1e24;
-    border-radius: 8px;
-    padding: 0.8rem 1rem;
+}
+
+mat-card-title small {
+    opacity: 0.6;
+    font-weight: normal;
+    font-size: 0.9rem;
 }
 
 h2 {

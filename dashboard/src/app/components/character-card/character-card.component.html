@@ -1,46 +1,52 @@
-<h2>
-  {{ beat().name }}
-  @if (beat().level) {
-    <small>lvl {{ beat().level }}</small>
-  }
-</h2>
-@if (beat().map) {
-  <div class="map">
-    {{ beat().map }}
-    @if (beat().real_x !== undefined && beat().real_y !== undefined) {
-      ({{ beat().real_x | number: "1.0-0" }},
-      {{ beat().real_y | number: "1.0-0" }})
+<mat-card appearance="outlined">
+  <mat-card-header>
+    <mat-card-title>
+      {{ beat().name }}
+      @if (beat().level) {
+        <small>lvl {{ beat().level }}</small>
+      }
+    </mat-card-title>
+    @if (beat().map) {
+      <mat-card-subtitle>
+        {{ beat().map }}
+        @if (beat().real_x !== undefined && beat().real_y !== undefined) {
+          ({{ beat().real_x | number: "1.0-0" }},
+          {{ beat().real_y | number: "1.0-0" }})
+        }
+      </mat-card-subtitle>
     }
-  </div>
-}
+  </mat-card-header>
 
-<div class="row">
-  <span class="label">HP</span>
-  <div class="bar hp">
-    <div class="fill" [style.width.%]="pct(beat().hp, beat().max_hp)"></div>
-    <span>{{ beat().hp | number }} / {{ beat().max_hp | number }}</span>
-  </div>
-  <span class="percent">{{ pctText(beat().hp, beat().max_hp) }}%</span>
-</div>
-
-<div class="row">
-  <span class="label">MP</span>
-  <div class="bar mp">
-    <div class="fill" [style.width.%]="pct(beat().mp, beat().max_mp)"></div>
-    <span>{{ beat().mp | number }} / {{ beat().max_mp | number }}</span>
-  </div>
-  <span class="percent">{{ pctText(beat().mp, beat().max_mp) }}%</span>
-</div>
-
-<div class="gold">Gold: {{ beat().gold | number }}</div>
-
-@if (beat().hunt; as hunt) {
-  <div class="row">
-    <span class="label">Hunt</span>
-    <div class="bar hunt-bar">
-      <div class="fill" [style.width.%]="pct(huntDone(), huntTotal)"></div>
-      <span>{{ hunt.name }}: {{ huntDone() }} / {{ huntTotal }}</span>
+  <mat-card-content>
+    <div class="row">
+      <span class="label">HP</span>
+      <div class="bar hp">
+        <div class="fill" [style.width.%]="pct(beat().hp, beat().max_hp)"></div>
+        <span>{{ beat().hp | number }} / {{ beat().max_hp | number }}</span>
+      </div>
+      <span class="percent">{{ pctText(beat().hp, beat().max_hp) }}%</span>
     </div>
-    <span class="percent">{{ pctText(huntDone(), huntTotal) }}%</span>
-  </div>
-}
+
+    <div class="row">
+      <span class="label">MP</span>
+      <div class="bar mp">
+        <div class="fill" [style.width.%]="pct(beat().mp, beat().max_mp)"></div>
+        <span>{{ beat().mp | number }} / {{ beat().max_mp | number }}</span>
+      </div>
+      <span class="percent">{{ pctText(beat().mp, beat().max_mp) }}%</span>
+    </div>
+
+    <div class="gold">Gold: {{ beat().gold | number }}</div>
+
+    @if (beat().hunt; as hunt) {
+      <div class="row">
+        <span class="label">Hunt</span>
+        <div class="bar hunt-bar">
+          <div class="fill" [style.width.%]="pct(huntDone(), huntTotal)"></div>
+          <span>{{ hunt.name }}: {{ huntDone() }} / {{ huntTotal }}</span>
+        </div>
+        <span class="percent">{{ pctText(huntDone(), huntTotal) }}%</span>
+      </div>
+    }
+  </mat-card-content>
+</mat-card>
