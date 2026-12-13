@@ -1,0 +1,15 @@
+<header>
+  <h1>Adventure Land</h1>
+  <span class="status" [class.online]="beats.connected()">
+    {{ beats.connected() ? 'connected' : 'disconnected' }}
+  </span>
+  <span class="total">Gold: {{ beats.totalGold() | number }}</span>
+</header>
+
+<main>
+  @for (c of beats.characters(); track c.name) {
+  <app-character-card [beat]="c" />
+  } @empty {
+  <p>Waiting for characters…</p>
+  }
+</main>

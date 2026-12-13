@@ -1,0 +1,38 @@
+:host {
+    display: block;
+    padding: 1rem;
+    font-family: system-ui, sans-serif;
+    color: #e6e6e6;
+}
+
+header {
+    display: flex;
+    align-items: baseline;
+    gap: 1rem;
+    margin-bottom: 1rem;
+
+    h1 {
+        margin: 0;
+        font-size: 1.4rem;
+    }
+
+    .total {
+        margin-left: auto;
+        font-size: 1.2rem;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .status {
+        color: #e55;
+
+        &.online {
+            color: #5c5;
+        }
+    }
+}
+
+main {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+    gap: 1rem;
+}
