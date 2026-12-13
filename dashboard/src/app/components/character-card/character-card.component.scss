@@ -80,7 +80,20 @@ h2 {
         background: #2c6fbb;
     }
 
+    &.xp .fill {
+        background: rgb(30, 156, 30);
+    }
+
     &.hunt-bar .fill {
         background: #d9822b;
     }
+}
+
+.group {
+    margin-top: 0.6rem;
+    padding: 0.4rem 0.8rem 0.8rem;
+}
+
+mat-card {
+    --mdc-outlined-card-outline-color: #3a3a44;
 }
