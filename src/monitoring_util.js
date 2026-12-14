@@ -482,12 +482,12 @@ function register_stat_beat(game_context) {
     for (const mtype of Object.keys(monsters)) {
       const g = monsters[mtype];
       if (Array.isArray(g.achievements) && g.achievements.length > 0) {
-        const anim = frames[g.skin + "0"]; // a single animation frame (goo0)
         const cell = frames[g.skin]; // a whole monster cell, 3x4 frames inside
+        const anim = frames[g.skin + "0"]; // a single animation frame (fallback)
         defs[mtype] = {
           name: g.name,
           achievements: g.achievements,
-          picture: anim ? { ...anim, grid: false } : cell ? { ...cell, grid: true } : null,
+          picture: cell ? { ...cell, grid: true } : anim ? { ...anim, grid: false } : null,
         };
       }
     }
