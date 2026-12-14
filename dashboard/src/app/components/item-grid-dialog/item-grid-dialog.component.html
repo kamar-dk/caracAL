@@ -1,0 +1,21 @@
+<h2 mat-dialog-title>
+  {{ title }}
+  <small>{{ data.name }}</small>
+</h2>
+
+<mat-dialog-content>
+  <div class="grid" [style.grid-template-columns]="'repeat(' + columns + ', 44px)'">
+    @for (slot of slots(); track $index) {
+    <div class="cell">
+      <app-item-icon [item]="slot" [size]="44" />
+      @if (data.kind === 'trades' && priceOf(slot); as price) {
+      <span class="price">{{ price }}</span>
+      }
+    </div>
+    }
+  </div>
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>

@@ -1,0 +1,47 @@
+import { Component, computed, inject } from '@angular/core';
+import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
+import { MatButtonModule } from '@angular/material/button';
+import { BeatService } from '../../services/beat.service';
+import { ItemIconComponent } from '../item-icon/item-icon.component';
+import { abbreviate } from '../../utils/item-display';
+
+export interface ItemGridDialogData {
+  name: string;
+  kind: 'inventory' | 'gear' | 'trades';
+}
+
+@Component({
+  selector: 'app-item-grid-dialog',
+  imports: [MatDialogModule, MatButtonModule, ItemIconComponent],
+  templateUrl: './item-grid-dialog.component.html',
+  styleUrl: './item-grid-dialog.component.scss',
+})
+export class ItemGridDialogComponent {
+  readonly data = inject<ItemGridDialogData>(MAT_DIALOG_DATA);
+  private readonly beats = inject(BeatService);
+
+  readonly title = { inventory: 'Inventory', gear: 'Gear', trades: 'Trades' }[this.data.kind];
+  readonly columns = this.data.kind === 'gear' ? 4 : 7;
+
+  private readonly beat = computed(() =>
+    this.beats.characters().find((c) => c.name === this.data.name),
+  );
+
+  readonly slots = computed(() => {
+    const b = this.beat();
+    if (!b) return [];
+    switch (this.data.kind) {
+      case 'gear':
+        return b.gear;
+      case 'trades':
+        return b.trades;
+      default:
+        return b.items;
+    }
+  });
+
+  priceOf(slot: unknown): string | undefined {
+    const price = (slot as { price?: number } | null)?.price;
+    return price ? abbreviate(price) : undefined;
+  }
+}

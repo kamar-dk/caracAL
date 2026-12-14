@@ -1,0 +1,29 @@
+small {
+  opacity: 0.6;
+  font-weight: normal;
+  font-size: 0.9rem;
+  margin-left: 0.5rem;
+}
+
+.grid {
+  display: grid;
+  gap: 2px;
+  justify-content: center;
+}
+
+.cell {
+  position: relative;
+  width: 44px;
+  height: 44px;
+}
+
+.price {
+  position: absolute;
+  top: 1px;
+  right: 2px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: #f5c542;
+  text-shadow: 0 0 2px #000;
+  pointer-events: none;
+}
