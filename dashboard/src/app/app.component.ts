@@ -17,5 +17,6 @@ export class AppComponent {
   readonly links = [
     { path: '/characters', label: 'Characters', icon: 'groups' },
     { path: '/bank', label: 'Bank', icon: 'account_balance' },
+    { path: '/hub', label: 'Hub', icon: 'assistant_on_hub' }
   ];
 }
