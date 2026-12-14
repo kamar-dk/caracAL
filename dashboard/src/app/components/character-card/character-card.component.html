@@ -50,7 +50,7 @@
     </mat-card>
 
     <mat-card appearance="outlined" class="group">
-      <div class="row clickable" tabindex="0" title="Show Gear" (click)="openGrid('inventory')"
+      <div class="row clickable" tabindex="0" title="Show inventory" (click)="openGrid('inventory')"
         (keydown.enter)="openGrid('inventory')">
         <span class="label">Inv</span>
         <div class="bar inv">
@@ -78,22 +78,20 @@
           <div class="fill" [style.width.%]="shop().pct" style="background: #c9a227"></div>
           <span>{{ shop().used }}/{{ shop().total }}</span>
         </div>
-        <span class="percent">{{ shop().pct }}%</span>
+        <span class="percent">{{ pctText(shop().used, shop().total) }}%</span>
       </div>
       }
     </mat-card>
-
-
 
     @if (beat().hunt; as hunt) {
     <mat-card appearance="outlined" class="group">
       <div class="row">
         <span class="label">Hunt</span>
         <div class="bar hunt-bar">
-          <div class="fill" [style.width.%]="pct(huntDone(), huntTotal)"></div>
-          <span>{{ hunt.name }}: {{ huntDone() }} / {{ huntTotal }}</span>
+          <div class="fill" [style.width.%]="pct(huntDone(), huntTotal())"></div>
+          <span>{{ hunt.name }}: {{ huntDone() }} / {{ huntTotal() }}</span>
         </div>
-        <span class="percent">{{ pctText(huntDone(), huntTotal) }}%</span>
+        <span class="percent">{{ pctText(huntDone(), huntTotal()) }}%</span>
       </div>
     </mat-card>
     }
@@ -111,7 +109,6 @@
         </div>
         }
       </div>
-
     </mat-card>
   </mat-card-content>
 </mat-card>

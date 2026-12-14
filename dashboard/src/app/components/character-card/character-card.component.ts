@@ -1,4 +1,4 @@
-import { Component, input, effect, computed, inject } from '@angular/core';
+import { Component, input, computed, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
 import { StatBeat } from '../../models/stat-beat.model';
 import { MatCardModule } from '@angular/material/card';
@@ -6,6 +6,7 @@ import { MatDialog } from '@angular/material/dialog';
 import { ItemGridDialogComponent } from '../item-grid-dialog/item-grid-dialog.component';
 import { formatMs } from '../../utils/item-display';
 import { SkinIconComponent } from '../skin-icon/skin-icon.component';
+import { HuntProgressService } from '../../services/hunt-progress.service';
 
 @Component({
   selector: 'app-character-card',
@@ -15,11 +16,8 @@ import { SkinIconComponent } from '../skin-icon/skin-icon.component';
 })
 export class CharacterCardComponent {
   private readonly dialog = inject(MatDialog);
+  private readonly hunts = inject(HuntProgressService);
   readonly beat = input.required<StatBeat>();
-  private readonly maxMs = new Map<string, number>();
-
-  private huntName: string | null = null;
-  huntTotal = 0;
 
   readonly inv = computed(() => {
     const b = this.beat();
@@ -45,6 +43,15 @@ export class CharacterCardComponent {
     return { used, total, pct };
   });
 
+  /** Kills the current hunt started with (never less than what is left). */
+  readonly huntTotal = computed(() => {
+    const beat = this.beat();
+    const h = beat.hunt;
+    if (!h) return 0;
+    const known = this.hunts.totals()[beat.name];
+    return Math.max(known?.name === h.name ? known.total : h.left, h.left, 1);
+  });
+
   readonly buffs = computed(() => {
     const s = this.beat().s ?? {};
     return Object.entries(s)
@@ -53,29 +60,16 @@ export class CharacterCardComponent {
         const timed = c.ms !== undefined;
         const kind = !timed ? 'permanent' : c.debuff ? 'debuff' : 'buff';
         const pct = timed && c.ims > 0 ? (c.ms! / c.ims) * 100 : 100;
-        return [{ key, label: c.name || key, skin: c.skin ?? key, kind, pct, time: timed ? formatMs(c.ms!) : '∞' }];
+        return [
+          { key, label: c.name || key, skin: c.skin ?? key, kind, pct, time: timed ? formatMs(c.ms!) : '∞' },
+        ];
       })
       .sort((a, b) => a.label.localeCompare(b.label));
   });
 
-  constructor() {
-    effect(() => {
-      const h = this.beat().hunt;
-      if (!h) {
-        this.huntName = null;
-        this.huntTotal = 0;
-      } else if (this.huntName !== h.name || h.left > this.huntTotal) {
-        this.huntName = h.name;
-        this.huntTotal = h.left;
-      }
-    });
-  }
-
-
-
   huntDone(): number {
     const h = this.beat().hunt;
-    return h ? this.huntTotal - h.left : 0;
+    return h ? this.huntTotal() - h.left : 0;
   }
 
   pct(value: number, max: number): number {

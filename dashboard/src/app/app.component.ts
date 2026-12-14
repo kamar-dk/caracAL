@@ -4,6 +4,7 @@ import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { MatListModule } from '@angular/material/list';
 import { MatIconModule } from '@angular/material/icon';
 import { BeatService } from './services/beat.service';
+import { HuntProgressService } from './services/hunt-progress.service';
 
 @Component({
   selector: 'app-root',
@@ -13,6 +14,7 @@ import { BeatService } from './services/beat.service';
 })
 export class AppComponent {
   readonly beats = inject(BeatService);
+  private readonly hunts = inject(HuntProgressService);
 
   readonly links = [
     { path: '/characters', label: 'Characters', icon: 'groups' },
