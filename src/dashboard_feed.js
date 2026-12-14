@@ -1,26 +1,72 @@
+const fs = require("node:fs");
+const path = require("node:path");
 const { Server } = require("socket.io");
 
 const io = new Server({ cors: { origin: "http://localhost:4200" } }); // the Angular dev server
 const latest = new Map();
 
+const BANK_FILE = path.join(__dirname, "..", "dashboard-bank.json");
+let bank = null;
+try {
+    bank = JSON.parse(fs.readFileSync(BANK_FILE, "utf8"));
+} catch (_) { }
+
+const ATLAS_FILE = path.join(__dirname, "..", "dashboard-atlas.json");
+let atlas = null;
+try {
+    atlas = JSON.parse(fs.readFileSync(ATLAS_FILE, "utf8"));
+} catch (_) { }
+
 function start(port = 1925) {
     io.on("connection", (socket) => {
         for (const [name, beat] of latest) socket.emit("beat", { name, ...beat });
+        if (bank) socket.emit("bank", bank);
+        if (atlas) socket.emit("atlas", atlas);
     });
     io.listen(port);
 }
 
 function attach(char_name, char_block) {
+    const proc = char_block.instance;
     let lastSent = 0;
-    char_block.instance.on("message", (m) => {
+
+    proc.on("message", (m) => {
+        if (m.type === "bank_snapshot") {
+            // merge, so visiting another bank map doesn't drop the packs we already know
+            bank = {
+                gold: m.gold,
+                packs: { ...(bank?.packs ?? {}), ...m.packs },
+                at: Date.now(),
+                by: char_name,
+            };
+            io.emit("bank", bank);
+            fs.writeFile(BANK_FILE, JSON.stringify(bank), () => { });
+            return;
+        }
+
         if (m.type !== "stat_beat" || m.keepalive) return;
+
+        // The atlas arrives on one beat only, so catch it before the throttle can drop it.
+        if (m.atlas) {
+            atlas = m.atlas;
+            io.emit("atlas", atlas);
+            fs.writeFile(ATLAS_FILE, JSON.stringify(atlas), () => { });
+        }
+
         const now = Date.now();
         if (now - lastSent < 1000) return; // 500 ms beats are more than a dashboard needs
         lastSent = now;
 
-        const { atlas, mmap, ...slim } = m; // leave out the big payloads
+        const { atlas: _atlas, mmap, ...slim } = m; // leave out the big payloads
         latest.set(char_name, slim);
         io.emit("beat", { name: char_name, ...slim });
+    });
+
+    proc.on("exit", () => {
+        if (char_block.instance === proc || !char_block.instance) {
+            latest.delete(char_name);
+            io.emit("gone", char_name);
+        }
     });
 }
 

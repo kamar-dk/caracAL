@@ -429,6 +429,30 @@ function register_stat_beat(game_context) {
     bank_total_count = total;
   }
 
+  let lastBankCheck = 0;
+  let lastBankSig = "";
+  /** Send the bank contents when they change (only visible while in a bank map). */
+  function sendBankSnapshot(b) {
+    const now = Date.now();
+    if (now - lastBankCheck < 5000) return;
+    lastBankCheck = now;
+
+    const packs = {};
+    for (const key of Object.keys(b)) {
+      if (!key.startsWith("items") || !Array.isArray(b[key])) continue;
+      packs[key] = b[key].map((it) => {
+        const slim = slimItemInstance(it);
+        if (slim) slim.gName = game_context.G.items[it.name]?.name ?? it.name;
+        return slim;
+      });
+    }
+    const snapshot = { type: "bank_snapshot", gold: b.gold ?? 0, packs };
+    const sig = JSON.stringify(snapshot);
+    if (sig === lastBankSig) return;
+    lastBankSig = sig;
+    process.send(snapshot);
+  }
+
   game_context.caracAL.stat_beat = setInterval(() => {
     // Keepalive even when snapshot build fails (e.g. character briefly null mid
     // change_server / pathing). A thrown interval used to starve the watchdog
@@ -527,6 +551,9 @@ function register_stat_beat(game_context) {
       if (character.bank) {
         bank = character.bank;
         updateBankCount();
+      }
+      if (bank_total_count > 0) {
+        sendBankSnapshot(bank);
       }
 
       result.bank_free_count = bank_free_count;
