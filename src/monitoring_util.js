@@ -453,6 +453,74 @@ function register_stat_beat(game_context) {
     process.send(snapshot);
   }
 
+  const TRACKER_INTERVAL = 15 * 60 * 1000;
+  let lastTrackerAt = 0;
+  let trackerPending = false;
+
+  /** frame name -> where it sits in its sprite sheet, for every sheet in G.sprites */
+  function spriteFrameIndex() {
+    const index = {};
+    const sprites = (game_context.G && game_context.G.sprites) || {};
+    for (const sheet of Object.values(sprites)) {
+      if (!sheet || !sheet.file || !Array.isArray(sheet.matrix)) continue;
+      sheet.matrix.forEach((rowFrames, row) => {
+        (rowFrames || []).forEach((frame, col) => {
+          if (frame && !index[frame]) {
+            index[frame] = { file: sheet.file, rows: sheet.rows, columns: sheet.columns, col, row };
+          }
+        });
+      });
+    }
+    return index;
+  }
+
+  /** Only monsters that have achievements, with the picture reference for each. */
+  function achievementDefs() {
+    const defs = {};
+    const frames = spriteFrameIndex();
+    const monsters = (game_context.G && game_context.G.monsters) || {};
+    for (const mtype of Object.keys(monsters)) {
+      const g = monsters[mtype];
+      if (Array.isArray(g.achievements) && g.achievements.length > 0) {
+        const anim = frames[g.skin + "0"]; // a single animation frame (goo0)
+        const cell = frames[g.skin]; // a whole monster cell, 3x4 frames inside
+        defs[mtype] = {
+          name: g.name,
+          achievements: g.achievements,
+          picture: anim ? { ...anim, grid: false } : cell ? { ...cell, grid: true } : null,
+        };
+      }
+    }
+    return defs;
+  }
+
+  /** Ask the game for the kill tracker now and then, and pass on the useful parts. */
+  function requestAchievements() {
+    const now = Date.now();
+    if (trackerPending || now - lastTrackerAt < TRACKER_INTERVAL) return;
+    if (!hitSocket || typeof hitSocket.emit !== "function") return;
+    lastTrackerAt = now;
+    trackerPending = true;
+
+    const onTracker = (data) => {
+      clearTimeout(timeout);
+      trackerPending = false;
+      process.send({
+        type: "achievements",
+        defs: achievementDefs(),
+        monsters: (data && data.monsters) || {},
+        max: (data && data.max) || {},
+      });
+    };
+    const timeout = setTimeout(() => {
+      trackerPending = false;
+      hitSocket.off("tracker", onTracker);
+    }, 30000);
+
+    hitSocket.once("tracker", onTracker);
+    hitSocket.emit("tracker");
+  }
+
   game_context.caracAL.stat_beat = setInterval(() => {
     // Keepalive even when snapshot build fails (e.g. character briefly null mid
     // change_server / pathing). A thrown interval used to starve the watchdog
@@ -555,6 +623,7 @@ function register_stat_beat(game_context) {
       if (bank_total_count > 0) {
         sendBankSnapshot(bank);
       }
+      requestAchievements();
 
       result.bank_free_count = bank_free_count;
       result.bank_used_count = bank_used_count;

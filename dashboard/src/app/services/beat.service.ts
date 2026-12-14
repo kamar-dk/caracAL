@@ -3,40 +3,43 @@ import { io } from 'socket.io-client';
 import { StatBeat } from '../models/stat-beat.model';
 import { BankSnapshot } from '../models/bank.model';
 import { Atlas } from '../models/atlas.model';
+import { AchievementsSnapshot } from '../models/achievements.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
-    private readonly beats = signal<Record<string, StatBeat>>({});
-    readonly bank = signal<BankSnapshot | null>(null);
-    readonly atlas = signal<Atlas | null>(null);
+  private readonly beats = signal<Record<string, StatBeat>>({});
+  readonly bank = signal<BankSnapshot | null>(null);
+  readonly atlas = signal<Atlas | null>(null);
+  readonly achievements = signal<AchievementsSnapshot | null>(null);
 
-    readonly connected = signal(false);
+  readonly connected = signal(false);
 
-    readonly characters = computed(() =>
-        Object.values(this.beats()).sort((a, b) => a.name.localeCompare(b.name)),
+  readonly characters = computed(() =>
+    Object.values(this.beats()).sort((a, b) => a.name.localeCompare(b.name)),
+  );
+
+  readonly totalGold = computed(() =>
+    this.characters().reduce((sum, c) => sum + (c.gold ?? 0), 0),
+  );
+
+  constructor() {
+    const socket = io('http://localhost:1925');
+
+    socket.on('connect', () => this.connected.set(true));
+    socket.on('disconnect', () => this.connected.set(false));
+
+    socket.on('beat', (b: StatBeat) =>
+      this.beats.update((all) => ({ ...all, [b.name]: b })),
     );
+    socket.on('bank', (b: BankSnapshot) => this.bank.set(b));
+    socket.on('atlas', (a: Atlas) => this.atlas.set(a));
+    socket.on('achievements', (a: AchievementsSnapshot) => this.achievements.set(a));
 
-    readonly totalGold = computed(() =>
-        this.characters().reduce((sum, c) => sum + (c.gold ?? 0), 0),
+    socket.on('gone', (name: string) =>
+      this.beats.update((all) => {
+        const { [name]: _removed, ...rest } = all;
+        return rest;
+      }),
     );
-
-    constructor() {
-        const socket = io('http://localhost:1925');
-
-        socket.on('connect', () => this.connected.set(true));
-        socket.on('disconnect', () => this.connected.set(false));
-
-        socket.on('beat', (b: StatBeat) =>
-            this.beats.update((all) => ({ ...all, [b.name]: b })),
-        );
-        socket.on('bank', (b: BankSnapshot) => this.bank.set(b));
-        socket.on('atlas', (a: Atlas) => this.atlas.set(a));
-
-        socket.on('gone', (name: string) =>
-            this.beats.update((all) => {
-                const { [name]: _removed, ...rest } = all;
-                return rest;
-            }),
-        );
-    }
+  }
 }

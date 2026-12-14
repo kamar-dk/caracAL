@@ -4,6 +4,7 @@ const { Server } = require("socket.io");
 
 const io = new Server({ cors: { origin: "http://localhost:4200" } }); // the Angular dev server
 const latest = new Map();
+const achievements = { defs: null, characters: {} };
 
 const BANK_FILE = path.join(__dirname, "..", "dashboard-bank.json");
 let bank = null;
@@ -22,6 +23,7 @@ function start(port = 1925) {
         for (const [name, beat] of latest) socket.emit("beat", { name, ...beat });
         if (bank) socket.emit("bank", bank);
         if (atlas) socket.emit("atlas", atlas);
+        if (achievements.defs) socket.emit("achievements", achievements);
     });
     io.listen(port);
 }
@@ -41,6 +43,12 @@ function attach(char_name, char_block) {
             };
             io.emit("bank", bank);
             fs.writeFile(BANK_FILE, JSON.stringify(bank), () => { });
+            return;
+        }
+        if (m.type === "achievements") {
+            achievements.defs = m.defs;
+            achievements.characters[char_name] = { monsters: m.monsters, max: m.max, at: Date.now() };
+            io.emit("achievements", achievements);
             return;
         }
 

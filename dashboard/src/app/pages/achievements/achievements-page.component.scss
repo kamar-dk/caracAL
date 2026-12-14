@@ -1,0 +1,106 @@
+:host {
+  display: block;
+  padding: 1rem;
+}
+
+.group {
+  margin-bottom: 0.8rem;
+  padding: 0.4rem 0.8rem 0.8rem;
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding-top: 0.5rem;
+}
+
+.chip {
+  padding: 0.2rem 0.6rem;
+  background: #2c3e5c;
+  border-radius: 12px;
+  font-size: 0.9rem;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 0.8rem;
+}
+
+.monster {
+  padding: 0.8rem;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+
+.title {
+  font-size: 1.1rem;
+  font-weight: 600;
+}
+
+.sub {
+  font-size: 0.85rem;
+  opacity: 0.7;
+}
+
+.tiers {
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.tier {
+  margin-top: 0.15rem;
+  opacity: 0.55; // not reached yet
+}
+
+.tier.done {
+  opacity: 1;
+
+  .need {
+    color: #4cc460;
+  }
+}
+
+.need {
+  margin-right: 0.4rem;
+}
+
+.stat {
+  margin-right: 0.4rem;
+  text-transform: uppercase;
+  font-weight: 600;
+
+  &[data-stat='hp'] {
+    color: #e0443a;
+  }
+
+  &[data-stat='mp'] {
+    color: #4a7de0;
+  }
+
+  &[data-stat='dex'] {
+    color: #3fb950;
+  }
+
+  &[data-stat='str'] {
+    color: #f08a2f;
+  }
+
+  &[data-stat='int'] {
+    color: #5a8cf0;
+  }
+
+  &[data-stat='speed'] {
+    color: #3fc9b5;
+  }
+}
+
+.empty {
+  opacity: 0.7;
+}
