@@ -453,9 +453,10 @@ function register_stat_beat(game_context) {
     process.send(snapshot);
   }
 
-  const TRACKER_INTERVAL = 15 * 60 * 1000;
+  const TRACKER_INTERVAL = 1 * 60 * 1000;
   let lastTrackerAt = 0;
   let trackerPending = false;
+  let defsSent = false;
 
   /** frame name -> where it sits in its sprite sheet, for every sheet in G.sprites */
   function spriteFrameIndex() {
@@ -507,10 +508,11 @@ function register_stat_beat(game_context) {
       trackerPending = false;
       process.send({
         type: "achievements",
-        defs: achievementDefs(),
+        defs: defsSent ? undefined : achievementDefs(),
         monsters: (data && data.monsters) || {},
         max: (data && data.max) || {},
       });
+      defsSent = true;
     };
     const timeout = setTimeout(() => {
       trackerPending = false;
@@ -627,6 +629,17 @@ function register_stat_beat(game_context) {
         : null;
 
       result.cooldowns = cooldownSummary();
+
+      const STAT_KEYS = [
+        "attack", "frequency", "range", "speed", "armor", "resistance",
+        "evasion", "reflection", "crit", "critdamage", "lifesteal", "manasteal",
+        "apiercing", "rpiercing", "courage", "mcourage", "pcourage",
+        "str", "int", "dex", "vit", "for", "cc",
+      ];
+      result.stats = {};
+      for (const key of STAT_KEYS) {
+        if (typeof character[key] === "number") result.stats[key] = character[key];
+      }
 
       // One-shot Adventure Land icon atlas for BWI clients.
       if (!game_context.caracAL._bwiAtlasSent && game_context.G) {

@@ -159,6 +159,7 @@ export interface StatBeat {
   goldm?: number;
   luckm?: number;
   xpm?: number;
+  stats?: Record<string, number>;
 
   // Connection
   ping?: number;

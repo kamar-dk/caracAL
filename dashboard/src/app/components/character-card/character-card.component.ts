@@ -8,6 +8,32 @@ import { formatMs } from '../../utils/item-display';
 import { SkinIconComponent } from '../skin-icon/skin-icon.component';
 import { HuntProgressService } from '../../services/hunt-progress.service';
 
+type BuffKind = 'debuff' | 'buff' | 'condition';
+
+const BUFF_ORDER: BuffKind[] = ['debuff', 'buff', 'condition'];
+const BUFF_TITLES: Record<BuffKind, string> = {
+  debuff: 'Debuffs',
+  buff: 'Buffs',
+  condition: 'Conditions',
+};
+
+const STAT_LABELS: [key: string, label: string][] = [
+  ['attack', 'Attack'],
+  ['frequency', 'Atk speed'],
+  ['range', 'Range'],
+  ['speed', 'Move speed'],
+  ['armor', 'Armor'],
+  ['resistance', 'Resist'],
+  ['evasion', 'Evasion'],
+  ['reflection', 'Reflect'],
+  ['crit', 'Crit'],
+  ['critdamage', 'Crit dmg'],
+  ['lifesteal', 'Lifesteal'],
+  ['manasteal', 'Manasteal'],
+  ['apiercing', 'A. pierce'],
+  ['rpiercing', 'R. pierce'],
+];
+
 @Component({
   selector: 'app-character-card',
   imports: [DecimalPipe, MatCardModule, SkinIconComponent],
@@ -52,19 +78,24 @@ export class CharacterCardComponent {
     return Math.max(known?.name === h.name ? known.total : h.left, h.left, 1);
   });
 
-  readonly buffs = computed(() => {
+  /** Conditions split into debuffs, buffs and other conditions, in that order. */
+  readonly buffGroups = computed(() => {
     const s = this.beat().s ?? {};
-    return Object.entries(s)
-      .flatMap(([key, c]) => {
-        if (typeof c !== 'object') return []; // plain true/false flags
-        const timed = c.ms !== undefined;
-        const kind = !timed ? 'permanent' : c.debuff ? 'debuff' : 'buff';
-        const pct = timed && c.ims > 0 ? (c.ms! / c.ims) * 100 : 100;
-        return [
-          { key, label: c.name || key, skin: c.skin ?? key, kind, pct, time: timed ? formatMs(c.ms!) : '∞' },
-        ];
-      })
-      .sort((a, b) => a.label.localeCompare(b.label));
+    const items = Object.entries(s).flatMap(([key, c]) => {
+      if (typeof c !== 'object') return []; // plain true/false flags
+      const timed = c.ms !== undefined;
+      const kind: BuffKind = c.debuff ? 'debuff' : c.buff ? 'buff' : 'condition';
+      const pct = timed && c.ims > 0 ? (c.ms! / c.ims) * 100 : 100;
+      return [
+        { key, kind, label: c.name || key, skin: c.skin ?? key, pct, time: timed ? formatMs(c.ms!) : '∞' },
+      ];
+    });
+
+    return BUFF_ORDER.map((kind) => ({
+      kind,
+      title: BUFF_TITLES[kind],
+      items: items.filter((i) => i.kind === kind).sort((a, b) => a.label.localeCompare(b.label)),
+    })).filter((g) => g.items.length > 0);
   });
 
   /** Skill cooldowns as timer bars. The merchant also sees "Ready" for skills off cooldown. */
@@ -84,6 +115,16 @@ export class CharacterCardComponent {
           time: waiting ? formatMs(c.ms) : 'Ready',
         };
       });
+  });
+
+  /** Only the stats the bot actually sent, in a fixed order. */
+  readonly stats = computed(() => {
+    const s = this.beat().stats ?? {};
+    return STAT_LABELS.filter(([key]) => s[key] !== undefined).map(([key, label]) => ({
+      key,
+      label,
+      value: s[key],
+    }));
   });
 
   huntDone(): number {

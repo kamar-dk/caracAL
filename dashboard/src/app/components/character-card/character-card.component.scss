@@ -106,6 +106,15 @@ mat-card {
   --mdc-outlined-card-outline-color: #3a3a44;
 }
 
+// Card border per buff group (more specific than the plain mat-card rule)
+.group[data-kind='debuff'] {
+  --mdc-outlined-card-outline-color: #a33232;
+}
+
+.group[data-kind='buff'] {
+  --mdc-outlined-card-outline-color: #2e7d3a;
+}
+
 .clickable {
   cursor: pointer;
 
@@ -138,7 +147,7 @@ mat-card {
     --c: #a33232;
   }
 
-  &[data-kind='permanent'] {
+  &[data-kind='condition'] {
     --c: #2f6aa3;
   }
 
@@ -168,5 +177,26 @@ mat-card {
   padding: 0 0.4rem;
   background: #000;
   border-radius: 2px;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 0.2rem 1.2rem;
+  margin-top: 0.4rem;
+}
+
+.stat-item {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9rem;
+}
+
+.stat-name {
+  opacity: 0.7;
+}
+
+.stat-value {
   font-variant-numeric: tabular-nums;
 }

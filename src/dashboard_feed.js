@@ -46,7 +46,7 @@ function attach(char_name, char_block) {
             return;
         }
         if (m.type === "achievements") {
-            achievements.defs = m.defs;
+            if (m.defs) achievements.defs = m.defs;
             achievements.characters[char_name] = { monsters: m.monsters, max: m.max, at: Date.now() };
             io.emit("achievements", achievements);
             return;

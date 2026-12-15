@@ -111,10 +111,11 @@
     </mat-card>
     }
 
-    <mat-card appearance="outlined" class="group">
-      <mat-card-subtitle>Buffs</mat-card-subtitle>
+    @for (g of buffGroups(); track g.kind) {
+    <mat-card appearance="outlined" class="group" [attr.data-kind]="g.kind">
+      <mat-card-subtitle>{{ g.title }}</mat-card-subtitle>
       <div class="buffs">
-        @for (b of buffs(); track b.key) {
+        @for (b of g.items; track b.key) {
         <div class="buff" [attr.data-kind]="b.kind">
           <div class="buff-fill" [style.width.%]="b.pct"></div>
           <span class="buff-label">
@@ -126,5 +127,20 @@
         }
       </div>
     </mat-card>
+    }
+
+    @if (stats().length > 0) {
+    <mat-card appearance="outlined" class="group">
+      <mat-card-subtitle>Stats</mat-card-subtitle>
+      <div class="stats">
+        @for (s of stats(); track s.key) {
+        <div class="stat-item">
+          <span class="stat-name">{{ s.label }}</span>
+          <span class="stat-value">{{ s.value | number: '1.0-1' }}</span>
+        </div>
+        }
+      </div>
+    </mat-card>
+    }
   </mat-card-content>
 </mat-card>
