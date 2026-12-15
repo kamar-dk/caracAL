@@ -141,6 +141,10 @@ mat-card {
   &[data-kind='permanent'] {
     --c: #2f6aa3;
   }
+
+  &[data-kind='cooldown'] {
+    --c: #b8742a;
+  }
 }
 
 .buff-fill {

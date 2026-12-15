@@ -67,6 +67,25 @@ export class CharacterCardComponent {
       .sort((a, b) => a.label.localeCompare(b.label));
   });
 
+  /** Skill cooldowns as timer bars. The merchant also sees "Ready" for skills off cooldown. */
+  readonly cooldowns = computed(() => {
+    const beat = this.beat();
+    const isMerchant = beat.ctype === 'merchant';
+    return Object.entries(beat.cooldowns ?? {})
+      .filter(([, c]) => c.ms > 0 || isMerchant)
+      .map(([key, c]) => {
+        const waiting = c.ms > 0;
+        const pct = waiting && c.total && c.total > 0 ? Math.min(100, 100 - (c.ms / c.total) * 100) : 100;
+        return {
+          key,
+          label: c.name,
+          kind: waiting ? 'cooldown' : 'ready',
+          pct,
+          time: waiting ? formatMs(c.ms) : 'Ready',
+        };
+      });
+  });
+
   huntDone(): number {
     const h = this.beat().hunt;
     return h ? this.huntTotal() - h.left : 0;

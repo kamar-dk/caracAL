@@ -96,7 +96,23 @@
     </mat-card>
     }
 
+    @if (cooldowns().length > 0) {
     <mat-card appearance="outlined" class="group">
+      <mat-card-subtitle>Cooldowns</mat-card-subtitle>
+      <div class="buffs">
+        @for (c of cooldowns(); track c.key) {
+        <div class="buff" [attr.data-kind]="c.kind">
+          <div class="buff-fill" [style.width.%]="c.pct"></div>
+          <span class="buff-label">{{ c.label }}</span>
+          <span class="buff-time">{{ c.time }}</span>
+        </div>
+        }
+      </div>
+    </mat-card>
+    }
+
+    <mat-card appearance="outlined" class="group">
+      <mat-card-subtitle>Buffs</mat-card-subtitle>
       <div class="buffs">
         @for (b of buffs(); track b.key) {
         <div class="buff" [attr.data-kind]="b.kind">

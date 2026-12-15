@@ -521,6 +521,25 @@ function register_stat_beat(game_context) {
     hitSocket.emit("tracker");
   }
 
+  const COOLDOWN_SKILLS = ["fishing", "mining"];
+
+  /** Time left and total cooldown for the skills we want to show on the dashboard. */
+  function cooldownSummary() {
+    const out = {};
+    const next =
+      game_context.next_skill ||
+      (game_context.parent && game_context.parent.next_skill) ||
+      {};
+    const now = Date.now();
+    for (const name of COOLDOWN_SKILLS) {
+      const at = next[name];
+      const ms = at ? Math.max(0, new Date(at).getTime() - now) : 0;
+      const g = game_context.G && game_context.G.skills && game_context.G.skills[name];
+      out[name] = { name: (g && g.name) || name, ms, total: g && g.cooldown };
+    }
+    return out;
+  }
+
   game_context.caracAL.stat_beat = setInterval(() => {
     // Keepalive even when snapshot build fails (e.g. character briefly null mid
     // change_server / pathing). A thrown interval used to starve the watchdog
@@ -606,6 +625,8 @@ function register_stat_beat(game_context) {
           ms: hunt.ms, // time left on the hunt, if the game provides it
         }
         : null;
+
+      result.cooldowns = cooldownSummary();
 
       // One-shot Adventure Land icon atlas for BWI clients.
       if (!game_context.caracAL._bwiAtlasSent && game_context.G) {
