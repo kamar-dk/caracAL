@@ -31,26 +31,6 @@
   </mat-card-content>
 </mat-card>
 
-<div class="close-grid">
-  <mat-card appearance="outlined" class="group">
-    <mat-card-header><mat-card-title>Closest by progress</mat-card-title></mat-card-header>
-    <mat-card-content>
-      @for (r of closestByProgress(); track r.mtype) {
-      <ng-container *ngTemplateOutlet="closeRow; context: { $implicit: r }" />
-      }
-    </mat-card-content>
-  </mat-card>
-
-  <mat-card appearance="outlined" class="group">
-    <mat-card-header><mat-card-title>Fewest kills left</mat-card-title></mat-card-header>
-    <mat-card-content>
-      @for (r of closestByKills(); track r.mtype) {
-      <ng-container *ngTemplateOutlet="closeRow; context: { $implicit: r }" />
-      }
-    </mat-card-content>
-  </mat-card>
-</div>
-
 <div class="grid">
   @for (r of rows(); track r.mtype) {
   <mat-card appearance="outlined" class="monster">
@@ -74,5 +54,25 @@
     </div>
   </mat-card>
   }
+</div>
+
+<div class="close-grid">
+  <mat-card appearance="outlined" class="group">
+    <mat-card-header><mat-card-title>Closest by progress</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @for (r of closestByProgress(); track r.mtype) {
+      <ng-container *ngTemplateOutlet="closeRow; context: { $implicit: r }" />
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="group">
+    <mat-card-header><mat-card-title>Fewest kills left</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @for (r of closestByKills(); track r.mtype) {
+      <ng-container *ngTemplateOutlet="closeRow; context: { $implicit: r }" />
+      }
+    </mat-card-content>
+  </mat-card>
 </div>
 }
