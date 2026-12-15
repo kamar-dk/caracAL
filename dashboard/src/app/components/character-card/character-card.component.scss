@@ -30,6 +30,18 @@ h2 {
   font-variant-numeric: tabular-nums;
 }
 
+.modifiers {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.6rem;
+  font-size: 1.05rem;
+  font-variant-numeric: tabular-nums;
+
+  span {
+    opacity: 0.8;
+  }
+}
+
 .row {
   display: flex;
   align-items: center;

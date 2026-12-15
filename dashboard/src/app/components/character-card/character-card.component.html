@@ -45,8 +45,13 @@
         </div>
         <span class="percent">{{ pctText(beat().xp, beat().max_xp) }}%</span>
       </div>
-
       <div class="gold">Gold: {{ beat().gold | number }}</div>
+
+      <div class="modifiers">
+        <span>LuckM {{ beat().luckm }}</span>
+        <span>GoldM {{ beat().goldm }}</span>
+        <span>xpM {{ beat().xpm }}</span>
+      </div>
     </mat-card>
 
     <mat-card appearance="outlined" class="group">
