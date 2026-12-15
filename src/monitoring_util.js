@@ -537,7 +537,7 @@ function register_stat_beat(game_context) {
       const at = next[name];
       const ms = at ? Math.max(0, new Date(at).getTime() - now) : 0;
       const g = game_context.G && game_context.G.skills && game_context.G.skills[name];
-      out[name] = { name: (g && g.name) || name, ms, total: g && g.cooldown };
+      out[name] = { name: (g && g.name) || name, ms, total: g && (g.reuse_cooldown ?? g.cooldown) };
     }
     return out;
   }
