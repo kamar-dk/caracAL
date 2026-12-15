@@ -1,3 +1,24 @@
+<ng-template #closeRow let-r>
+  <div class="close-row">
+    <app-monster-picture [picture]="r.picture" [size]="36" />
+    <div class="close-name">
+      <div>{{ r.name }}</div>
+      <small>{{ r.holder }}</small>
+    </div>
+    <div class="close-bar">
+      <div class="bar">
+        <div class="fill" [style.width.%]="r.segmentPct"></div>
+        <span>{{ r.kills | number }} / {{ r.next?.need | number }}</span>
+      </div>
+      <small>{{ r.segmentText }}% · {{ r.left | number }} left</small>
+    </div>
+    <span class="close-reward">
+      +{{ r.next?.amount }}
+      <span class="stat" [attr.data-stat]="r.next?.stat">{{ r.next?.stat }}</span>
+    </span>
+  </div>
+</ng-template>
+
 @if (!snapshot()) {
 <p class="empty">Waiting for achievement data. It is requested every 15 minutes per character.</p>
 } @else {
@@ -9,6 +30,26 @@
     }
   </mat-card-content>
 </mat-card>
+
+<div class="close-grid">
+  <mat-card appearance="outlined" class="group">
+    <mat-card-header><mat-card-title>Closest by progress</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @for (r of closestByProgress(); track r.mtype) {
+      <ng-container *ngTemplateOutlet="closeRow; context: { $implicit: r }" />
+      }
+    </mat-card-content>
+  </mat-card>
+
+  <mat-card appearance="outlined" class="group">
+    <mat-card-header><mat-card-title>Fewest kills left</mat-card-title></mat-card-header>
+    <mat-card-content>
+      @for (r of closestByKills(); track r.mtype) {
+      <ng-container *ngTemplateOutlet="closeRow; context: { $implicit: r }" />
+      }
+    </mat-card-content>
+  </mat-card>
+</div>
 
 <div class="grid">
   @for (r of rows(); track r.mtype) {
