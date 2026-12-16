@@ -6,7 +6,9 @@ import { MatDialog } from '@angular/material/dialog';
 import { ItemGridDialogComponent } from '../item-grid-dialog/item-grid-dialog.component';
 import { formatMs } from '../../utils/item-display';
 import { SkinIconComponent } from '../skin-icon/skin-icon.component';
+import { MinimapComponent } from '../minimap/minimap.component';
 import { HuntProgressService } from '../../services/hunt-progress.service';
+import { BeatService } from '../../services/beat.service';
 
 type BuffKind = 'debuff' | 'buff' | 'condition';
 
@@ -34,16 +36,21 @@ const STAT_LABELS: [key: string, label: string][] = [
   ['rpiercing', 'R. pierce'],
 ];
 
+const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
+
 @Component({
   selector: 'app-character-card',
-  imports: [DecimalPipe, MatCardModule, SkinIconComponent],
+  imports: [DecimalPipe, MatCardModule, SkinIconComponent, MinimapComponent],
   templateUrl: './character-card.component.html',
   styleUrl: './character-card.component.scss',
 })
 export class CharacterCardComponent {
   private readonly dialog = inject(MatDialog);
   private readonly hunts = inject(HuntProgressService);
+  private readonly beats = inject(BeatService);
   readonly beat = input.required<StatBeat>();
+
+  readonly minimap = computed(() => this.beats.minimaps()[this.beat().name]);
 
   readonly inv = computed(() => {
     const b = this.beat();
@@ -125,6 +132,38 @@ export class CharacterCardComponent {
       label,
       value: s[key],
     }));
+  });
+
+  /** The monster (or player) the character has targeted, ready to display. */
+  readonly target = computed(() => {
+    const b = this.beat();
+    const t = b.target;
+    if (!t) return null;
+
+    const hp = t.hp ?? 0;
+    const maxHp = t.max_hp ?? 0;
+    const mp = t.mp ?? 0;
+    const maxMp = t.max_mp ?? 0;
+    const dist = t.distance;
+    const personal = b.targetDpsPersonal;
+    const total = b.targetDpsTotal;
+    const ttk = b.targetTtk;
+
+    return {
+      name: t.name ?? t.mtype ?? '?',
+      level: t.level,
+      mtype: t.mtype ?? '',
+      focus: t.rip ? '💀' : (t.target ?? ''),
+      distance: dist === undefined ? '' : dist >= 9999999 ? '∞' : `${Math.round(dist)} px`,
+      hpPct: this.pct(hp, maxHp),
+      hpText: `${compact.format(hp)} / ${compact.format(maxHp)}`,
+      hasMp: maxMp > 0,
+      mpPct: this.pct(mp, maxMp),
+      mpText: `${compact.format(mp)} / ${compact.format(maxMp)}`,
+      dpsYou: personal ? compact.format(personal) : '',
+      dpsAll: total ? compact.format(total) : '',
+      ttk: ttk && ttk > 0 ? formatMs(ttk * 1000) : '',
+    };
   });
 
   huntDone(): number {

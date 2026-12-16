@@ -4,6 +4,7 @@ import { StatBeat } from '../models/stat-beat.model';
 import { BankSnapshot } from '../models/bank.model';
 import { Atlas } from '../models/atlas.model';
 import { AchievementsSnapshot } from '../models/achievements.model';
+import { Minimap } from '../models/minimap.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
@@ -22,6 +23,8 @@ export class BeatService {
     this.characters().reduce((sum, c) => sum + (c.gold ?? 0), 0),
   );
 
+  readonly minimaps = signal<Record<string, Minimap>>({});
+
   constructor() {
     const socket = io('http://localhost:1925');
 
@@ -34,12 +37,19 @@ export class BeatService {
     socket.on('bank', (b: BankSnapshot) => this.bank.set(b));
     socket.on('atlas', (a: Atlas) => this.atlas.set(a));
     socket.on('achievements', (a: AchievementsSnapshot) => this.achievements.set(a));
+    socket.on('minimap', (m: Minimap) =>
+      this.minimaps.update((all) => ({ ...all, [m.name]: m })),
+    );
 
-    socket.on('gone', (name: string) =>
+    socket.on('gone', (name: string) => {
       this.beats.update((all) => {
         const { [name]: _removed, ...rest } = all;
         return rest;
-      }),
-    );
+      });
+      this.minimaps.update((all) => {
+        const { [name]: _removed, ...rest } = all;
+        return rest;
+      });
+    });
   }
 }

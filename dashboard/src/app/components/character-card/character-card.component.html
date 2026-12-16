@@ -54,6 +54,12 @@
       </div>
     </mat-card>
 
+    @if (minimap(); as m) {
+    <mat-card appearance="outlined" class="group">
+      <app-minimap [data]="m" />
+    </mat-card>
+    }
+
     <mat-card appearance="outlined" class="group">
       <div class="row clickable" tabindex="0" title="Show inventory" (click)="openGrid('inventory')"
         (keydown.enter)="openGrid('inventory')">
@@ -115,6 +121,50 @@
       </div>
     </mat-card>
     }
+
+    <mat-card appearance="outlined" class="group">
+      <mat-card-subtitle>Target</mat-card-subtitle>
+      @if (target(); as t) {
+      <div class="target-head">
+        <span>{{ t.name }} @if (t.level) {<small>Lv {{ t.level }}</small>}</span>
+        <span>{{ t.distance }}</span>
+      </div>
+      <div class="target-sub">
+        <span>{{ t.mtype }}</span>
+        @if (t.focus) {<span>→ {{ t.focus }}</span>}
+      </div>
+
+      <div class="row">
+        <span class="label">HP</span>
+        <div class="bar hp">
+          <div class="fill" [style.width.%]="t.hpPct"></div>
+          <span>{{ t.hpText }}</span>
+        </div>
+        <span class="percent">{{ t.hpPct | number: '1.0-0' }}%</span>
+      </div>
+
+      @if (t.hasMp) {
+      <div class="row">
+        <span class="label">MP</span>
+        <div class="bar mp">
+          <div class="fill" [style.width.%]="t.mpPct"></div>
+          <span>{{ t.mpText }}</span>
+        </div>
+        <span class="percent">{{ t.mpPct | number: '1.0-0' }}%</span>
+      </div>
+      }
+
+      @if (t.dpsYou || t.dpsAll || t.ttk) {
+      <div class="target-dps">
+        <span>{{ t.dpsYou ? 'you ' + t.dpsYou : '' }}</span>
+        <span>{{ t.ttk ? t.ttk + ' ttk' : '' }}</span>
+        <span>{{ t.dpsAll ? 'all ' + t.dpsAll : '' }}</span>
+      </div>
+      }
+      } @else {
+      <div class="target-empty">No target</div>
+      }
+    </mat-card>
 
     @for (g of buffGroups(); track g.kind) {
     <mat-card appearance="outlined" class="group" [attr.data-kind]="g.kind">

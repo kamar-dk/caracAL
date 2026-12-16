@@ -5,6 +5,7 @@ const { Server } = require("socket.io");
 const io = new Server({ cors: { origin: "http://localhost:4200" } }); // the Angular dev server
 const latest = new Map();
 const achievements = { defs: null, characters: {} };
+const minimaps = new Map();
 
 const BANK_FILE = path.join(__dirname, "..", "dashboard-bank.json");
 let bank = null;
@@ -21,6 +22,7 @@ try {
 function start(port = 1925) {
     io.on("connection", (socket) => {
         for (const [name, beat] of latest) socket.emit("beat", { name, ...beat });
+        for (const [name, mmap] of minimaps) socket.emit("minimap", { name, ...mmap });
         if (bank) socket.emit("bank", bank);
         if (atlas) socket.emit("atlas", atlas);
         if (achievements.defs) socket.emit("achievements", achievements);
@@ -65,14 +67,20 @@ function attach(char_name, char_block) {
         if (now - lastSent < 1000) return; // 500 ms beats are more than a dashboard needs
         lastSent = now;
 
-        const { atlas: _atlas, mmap, ...slim } = m; // leave out the big payloads
+        const { atlas: _atlas, mmap, ...slim } = m; // the minimap goes out as its own event
         latest.set(char_name, slim);
         io.emit("beat", { name: char_name, ...slim });
+
+        if (mmap) {
+            minimaps.set(char_name, mmap);
+            io.emit("minimap", { name: char_name, ...mmap });
+        }
     });
 
     proc.on("exit", () => {
         if (char_block.instance === proc || !char_block.instance) {
             latest.delete(char_name);
+            minimaps.delete(char_name);
             io.emit("gone", char_name);
         }
     });

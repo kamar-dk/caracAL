@@ -212,3 +212,38 @@ mat-card {
 .stat-value {
   font-variant-numeric: tabular-nums;
 }
+
+.target-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 0.3rem;
+  font-size: 1.05rem;
+
+  small {
+    opacity: 0.6;
+    font-weight: normal;
+    margin-left: 0.3rem;
+  }
+}
+
+.target-sub {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.1rem;
+  font-size: 0.9rem;
+  opacity: 0.7;
+}
+
+.target-dps {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 0.4rem;
+  font-size: 0.9rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.target-empty {
+  opacity: 0.5;
+  padding: 0.4rem 0;
+}
