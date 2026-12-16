@@ -1,0 +1,29 @@
+@for (p of parties(); track p.leader) {
+<mat-card appearance="outlined" class="party">
+  <mat-card-header>
+    <mat-card-title>Party</mat-card-title>
+    <mat-card-subtitle>{{ p.rows.length }} members</mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    @for (r of p.rows; track r.name) {
+    <div class="member">
+      <span class="name">
+        {{ r.dead ? '💀 ' : '' }}{{ r.name }}
+        @if (r.leader) {
+        <span class="star">★</span>
+        }
+      </span>
+      <div class="bar hp">
+        <div class="fill" [style.width.%]="r.hpPct"></div>
+        <span>{{ r.hpText }}</span>
+      </div>
+      <div class="bar mp">
+        <div class="fill" [style.width.%]="r.mpPct"></div>
+        <span>{{ r.mpText }}</span>
+      </div>
+    </div>
+    }
+  </mat-card-content>
+</mat-card>
+}

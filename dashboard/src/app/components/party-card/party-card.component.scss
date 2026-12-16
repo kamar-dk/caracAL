@@ -1,0 +1,55 @@
+:host {
+  display: block;
+}
+
+mat-card {
+  --mdc-outlined-card-outline-color: #3a3a44;
+}
+
+.member {
+  display: grid;
+  grid-template-columns: 9rem 1fr 1fr;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.4rem;
+}
+
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.star {
+  margin-left: 0.3rem;
+  color: #f5c542;
+}
+
+.bar {
+  position: relative;
+  height: 20px;
+  background: #333;
+  border-radius: 4px;
+  overflow: hidden;
+
+  .fill {
+    height: 100%;
+    transition: width 0.4s;
+  }
+
+  span {
+    position: absolute;
+    inset: 0;
+    text-align: center;
+    font-size: 0.85rem;
+    line-height: 20px;
+  }
+
+  &.hp .fill {
+    background: #c0392b;
+  }
+
+  &.mp .fill {
+    background: #2c6fbb;
+  }
+}

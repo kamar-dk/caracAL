@@ -1,7 +1,8 @@
 <div class="grid">
   @for (c of beats.characters(); track c.name) {
-    <app-character-card [beat]="c" />
+  <app-character-card [beat]="c" />
   } @empty {
-    <p>Waiting for characters…</p>
+  <p>Waiting for characters…</p>
   }
+  <app-party-card />
 </div>
