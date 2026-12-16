@@ -46,6 +46,13 @@
         <span class="percent">{{ pctText(beat().xp, beat().max_xp) }}%</span>
       </div>
       <div class="gold">Gold: {{ beat().gold | number }}</div>
+      @if (rates(); as r) {
+      <div class="trio">
+        <span>{{ r.gold }} G/h</span>
+        <span>XP/h {{ r.xp }}</span>
+        <span>{{ r.ttlu }} TTLU</span>
+      </div>
+      }
 
       <div class="modifiers">
         <span>LuckM {{ beat().luckm }}</span>
@@ -125,44 +132,45 @@
     <mat-card appearance="outlined" class="group">
       <mat-card-subtitle>Target</mat-card-subtitle>
       @if (target(); as t) {
-      <div class="target-head">
-        <span>{{ t.name }} @if (t.level) {<small>Lv {{ t.level }}</small>}</span>
+      <div class="trio trio-name" [style.opacity]="t.active ? 1 : 0.5">
+        <span>{{ t.name }}</span>
+        <span>{{ t.focus }}</span>
+        <span>{{ t.level }}</span>
+      </div>
+      <div class="trio">
+        <span>{{ t.mtype }}</span>
+        <span></span>
         <span>{{ t.distance }}</span>
       </div>
-      <div class="target-sub">
-        <span>{{ t.mtype }}</span>
-        @if (t.focus) {<span>→ {{ t.focus }}</span>}
+      <div class="trio">
+        <span>{{ t.map }}</span>
+        <span></span>
+        <span>{{ t.coords }}</span>
+      </div>
+      <div class="trio">
+        <span>{{ t.dpsYou ? 'you ' + t.dpsYou : '' }}</span>
+        <span></span>
+        <span>{{ t.dpsAll ? 'all ' + t.dpsAll : '' }}</span>
       </div>
 
       <div class="row">
         <span class="label">HP</span>
         <div class="bar hp">
           <div class="fill" [style.width.%]="t.hpPct"></div>
-          <span>{{ t.hpText }}</span>
+          <span class="bar-mid">{{ t.ttk ? t.ttk + ' ttk' : '' }}</span>
+          <span class="bar-right">{{ t.hpText }}</span>
         </div>
-        <span class="percent">{{ t.hpPct | number: '1.0-0' }}%</span>
+        <span class="percent">{{ t.active ? (t.hpPct | number: '1.0-0') + '%' : '' }}</span>
       </div>
 
-      @if (t.hasMp) {
-      <div class="row">
+      <div class="row" [style.visibility]="t.hasMp ? 'visible' : 'hidden'">
         <span class="label">MP</span>
         <div class="bar mp">
           <div class="fill" [style.width.%]="t.mpPct"></div>
-          <span>{{ t.mpText }}</span>
+          <span class="bar-right">{{ t.mpText }}</span>
         </div>
-        <span class="percent">{{ t.mpPct | number: '1.0-0' }}%</span>
+        <span class="percent">{{ t.active ? (t.mpPct | number: '1.0-0') + '%' : '' }}</span>
       </div>
-      }
-
-      @if (t.dpsYou || t.dpsAll || t.ttk) {
-      <div class="target-dps">
-        <span>{{ t.dpsYou ? 'you ' + t.dpsYou : '' }}</span>
-        <span>{{ t.ttk ? t.ttk + ' ttk' : '' }}</span>
-        <span>{{ t.dpsAll ? 'all ' + t.dpsAll : '' }}</span>
-      </div>
-      }
-      } @else {
-      <div class="target-empty">No target</div>
       }
     </mat-card>
 

@@ -7,21 +7,21 @@ small {
 
 .grid {
   display: grid;
-  gap: 2px;
+  gap: 3px;
   justify-content: center;
 }
 
 .cell {
   position: relative;
-  width: 44px;
-  height: 44px;
+  width: var(--cell);
+  height: var(--cell);
 }
 
 .price {
   position: absolute;
   top: 1px;
-  right: 2px;
-  font-size: 0.7rem;
+  right: 3px;
+  font-size: 0.8rem;
   font-weight: 700;
   color: #f5c542;
   text-shadow: 0 0 2px #000;

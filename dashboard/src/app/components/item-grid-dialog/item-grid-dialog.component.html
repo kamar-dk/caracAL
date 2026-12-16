@@ -4,10 +4,11 @@
 </h2>
 
 <mat-dialog-content>
-  <div class="grid" [style.grid-template-columns]="'repeat(' + columns + ', 44px)'">
+  <div class="grid" [style.--cell]="cell + 'px'"
+    [style.grid-template-columns]="'repeat(' + columns + ', ' + cell + 'px)'">
     @for (slot of slots(); track $index) {
     <div class="cell">
-      <app-item-icon [item]="slot" [size]="44" />
+      <app-item-icon [item]="slot" [size]="cell" />
       @if (data.kind === 'trades' && priceOf(slot); as price) {
       <span class="price">{{ price }}</span>
       }

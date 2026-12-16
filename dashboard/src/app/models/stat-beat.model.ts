@@ -160,6 +160,7 @@ export interface StatBeat {
   luckm?: number;
   xpm?: number;
   stats?: Record<string, number>;
+  rates?: { xpPerHour: number | null; goldPerHour: number | null; ttlu: number | null } | null;
 
   // Connection
   ping?: number;

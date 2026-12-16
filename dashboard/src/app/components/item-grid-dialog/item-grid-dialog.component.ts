@@ -22,6 +22,8 @@ export class ItemGridDialogComponent {
 
   readonly title = { inventory: 'Inventory', gear: 'Gear', trades: 'Trades' }[this.data.kind];
   readonly columns = this.data.kind === 'gear' ? 4 : 7;
+  /** Size of one slot in pixels. */
+  readonly cell = { inventory: 60, gear: 76, trades: 60 }[this.data.kind];
 
   private readonly beat = computed(() =>
     this.beats.characters().find((c) => c.name === this.data.name),

@@ -19,6 +19,45 @@ try {
     atlas = JSON.parse(fs.readFileSync(ATLAS_FILE, "utf8"));
 } catch (_) { }
 
+const RATE_WINDOW_MS = 10 * 60 * 1000; // how far back the averages look
+const MIN_SPAN_MS = 30 * 1000;         // show nothing until we have this much history
+
+/** Rolling XP/h, gold/h and time to level for one character. */
+function createRateTracker() {
+    let samples = [];
+
+    return function update(m, now) {
+        if (typeof m.xp !== "number" || typeof m.gold !== "number") return null;
+
+        samples.push({ t: now, xp: m.xp, level: m.level, gold: m.gold });
+        samples = samples.filter((s) => now - s.t <= RATE_WINDOW_MS);
+
+        // XP: only use samples from the current level, because xp starts over on a level up
+        const sameLevel = samples.filter((s) => s.level === m.level);
+        const xpSpan = now - sameLevel[0].t;
+        let xpPerHour = null;
+        let ttlu = null; // ms until the next level
+        if (xpSpan >= MIN_SPAN_MS) {
+            xpPerHour = ((m.xp - sameLevel[0].xp) / xpSpan) * 3600000;
+            if (xpPerHour > 0) ttlu = ((m.max_xp - m.xp) / xpPerHour) * 3600000;
+        }
+
+        // Gold: only count increases, so buying potions or upgrades doesn't pull the rate down
+        const goldSpan = now - samples[0].t;
+        let goldPerHour = null;
+        if (goldSpan >= MIN_SPAN_MS) {
+            let earned = 0;
+            for (let i = 1; i < samples.length; i++) {
+                const d = samples[i].gold - samples[i - 1].gold;
+                if (d > 0) earned += d;
+            }
+            goldPerHour = (earned / goldSpan) * 3600000;
+        }
+
+        return { xpPerHour, goldPerHour, ttlu };
+    };
+}
+
 function start(port = 1925) {
     io.on("connection", (socket) => {
         for (const [name, beat] of latest) socket.emit("beat", { name, ...beat });
@@ -33,6 +72,7 @@ function start(port = 1925) {
 function attach(char_name, char_block) {
     const proc = char_block.instance;
     let lastSent = 0;
+    const trackRates = createRateTracker();
 
     proc.on("message", (m) => {
         if (m.type === "bank_snapshot") {
@@ -63,18 +103,20 @@ function attach(char_name, char_block) {
             fs.writeFile(ATLAS_FILE, JSON.stringify(atlas), () => { });
         }
 
+        // The minimap goes out on every beat (500 ms), before the throttle, so it moves smoothly
+        if (m.mmap) {
+            minimaps.set(char_name, m.mmap);
+            io.emit("minimap", { name: char_name, ...m.mmap });
+        }
+
         const now = Date.now();
-        if (now - lastSent < 1000) return; // 500 ms beats are more than a dashboard needs
+        if (now - lastSent < 1000) return; // the rest of the beat only needs once a second
         lastSent = now;
 
-        const { atlas: _atlas, mmap, ...slim } = m; // the minimap goes out as its own event
+        const { atlas: _atlas, mmap: _mmap, ...slim } = m; // the minimap is its own event
+        slim.rates = trackRates(m, now);
         latest.set(char_name, slim);
         io.emit("beat", { name: char_name, ...slim });
-
-        if (mmap) {
-            minimaps.set(char_name, mmap);
-            io.emit("minimap", { name: char_name, ...mmap });
-        }
     });
 
     proc.on("exit", () => {

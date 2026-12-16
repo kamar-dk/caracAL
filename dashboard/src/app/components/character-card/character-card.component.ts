@@ -38,6 +38,26 @@ const STAT_LABELS: [key: string, label: string][] = [
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
+/** Shown when nothing is targeted, with the same shape as a real target so the layout keeps its height. */
+const NO_TARGET = {
+  active: false,
+  name: 'No target',
+  level: undefined as number | undefined,
+  mtype: '',
+  focus: '',
+  distance: '',
+  map: '',
+  coords: '',
+  hpPct: 0,
+  hpText: '',
+  hasMp: false,
+  mpPct: 0,
+  mpText: '',
+  dpsYou: '',
+  dpsAll: '',
+  ttk: '',
+};
+
 @Component({
   selector: 'app-character-card',
   imports: [DecimalPipe, MatCardModule, SkinIconComponent, MinimapComponent],
@@ -138,7 +158,7 @@ export class CharacterCardComponent {
   readonly target = computed(() => {
     const b = this.beat();
     const t = b.target;
-    if (!t) return null;
+    if (!t) return NO_TARGET;
 
     const hp = t.hp ?? 0;
     const maxHp = t.max_hp ?? 0;
@@ -150,11 +170,17 @@ export class CharacterCardComponent {
     const ttk = b.targetTtk;
 
     return {
+      active: true,
       name: t.name ?? t.mtype ?? '?',
       level: t.level,
       mtype: t.mtype ?? '',
       focus: t.rip ? '💀' : (t.target ?? ''),
       distance: dist === undefined ? '' : dist >= 9999999 ? '∞' : `${Math.round(dist)} px`,
+      map: t.map ?? '',
+      coords:
+        t.real_x !== undefined && t.real_y !== undefined
+          ? `${Math.round(t.real_x)}, ${Math.round(t.real_y)}`
+          : '',
       hpPct: this.pct(hp, maxHp),
       hpText: `${compact.format(hp)} / ${compact.format(maxHp)}`,
       hasMp: maxMp > 0,
@@ -163,6 +189,16 @@ export class CharacterCardComponent {
       dpsYou: personal ? compact.format(personal) : '',
       dpsAll: total ? compact.format(total) : '',
       ttk: ttk && ttk > 0 ? formatMs(ttk * 1000) : '',
+    };
+  });
+
+  readonly rates = computed(() => {
+    const r = this.beat().rates;
+    if (!r) return null;
+    return {
+      xp: r.xpPerHour === null ? ' ' : compact.format(r.xpPerHour),
+      gold: r.goldPerHour === null ? ' ' : compact.format(r.goldPerHour),
+      ttlu: r.ttlu === null ? ' ' : formatMs(r.ttlu),
     };
   });
 
