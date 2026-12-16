@@ -100,13 +100,14 @@ export class AchievementsPageComponent {
         segmentText: Math.floor(Math.max(segmentPct, 0)),
       });
     }
-    return rows.sort((a, b) => b.segmentPct - a.segmentPct);
+    return rows.sort((a, b) => a.name.localeCompare(b.name));
   });
 
   /** The monsters furthest along between their previous and next tier. */
   readonly closestByProgress = computed(() =>
     this.rows()
       .filter((r) => r.next)
+      .sort((a, b) => b.segmentPct - a.segmentPct)
       .slice(0, 6),
   );
 
