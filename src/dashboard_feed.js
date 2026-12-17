@@ -6,6 +6,7 @@ const io = new Server({ cors: { origin: "http://localhost:4200" } }); // the Ang
 const latest = new Map();
 const achievements = { defs: null, characters: {} };
 const minimaps = new Map();
+let monsterData = null;
 
 const BANK_FILE = path.join(__dirname, "..", "dashboard-bank.json");
 let bank = null;
@@ -65,6 +66,7 @@ function start(port = 1925) {
         if (bank) socket.emit("bank", bank);
         if (atlas) socket.emit("atlas", atlas);
         if (achievements.defs) socket.emit("achievements", achievements);
+        if (monsterData) socket.emit("monster_data", monsterData);
     });
     io.listen(port);
 }
@@ -91,6 +93,11 @@ function attach(char_name, char_block) {
             if (m.defs) achievements.defs = m.defs;
             achievements.characters[char_name] = { monsters: m.monsters, max: m.max, at: Date.now() };
             io.emit("achievements", achievements);
+            return;
+        }
+        if (m.type === "monster_data") {
+            monsterData = { monsters: m.monsters, spawns: m.spawns };
+            io.emit("monster_data", monsterData);
             return;
         }
 

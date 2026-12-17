@@ -5,6 +5,7 @@ import { BankSnapshot } from '../models/bank.model';
 import { Atlas } from '../models/atlas.model';
 import { AchievementsSnapshot } from '../models/achievements.model';
 import { Minimap } from '../models/minimap.model';
+import { MonsterData } from '../models/monster-data.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
@@ -12,6 +13,7 @@ export class BeatService {
   readonly bank = signal<BankSnapshot | null>(null);
   readonly atlas = signal<Atlas | null>(null);
   readonly achievements = signal<AchievementsSnapshot | null>(null);
+  readonly monsterData = signal<MonsterData | null>(null);
 
   readonly connected = signal(false);
 
@@ -40,6 +42,7 @@ export class BeatService {
     socket.on('minimap', (m: Minimap) =>
       this.minimaps.update((all) => ({ ...all, [m.name]: m })),
     );
+    socket.on('monster_data', (d: MonsterData) => this.monsterData.set(d));
 
     socket.on('gone', (name: string) => {
       this.beats.update((all) => {

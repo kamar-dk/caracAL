@@ -495,6 +495,30 @@ function register_stat_beat(game_context) {
     return defs;
   }
 
+  let monsterDataSent = false;
+
+  /** Static monster data (numbers, strings, flags) and where each monster spawns. Sent once. */
+  function monsterData() {
+    const G = game_context.G;
+    const monsters = {};
+    for (const [mtype, g] of Object.entries((G && G.monsters) || {})) {
+      const slim = {};
+      for (const [key, value] of Object.entries(g)) {
+        if (["number", "string", "boolean"].includes(typeof value)) slim[key] = value;
+      }
+      monsters[mtype] = slim;
+    }
+
+    const spawns = {};
+    for (const [map, m] of Object.entries((G && G.maps) || {})) {
+      if (m.ignore) continue;
+      for (const s of m.monsters || []) {
+        (spawns[s.type] ??= []).push({ map, count: s.count });
+      }
+    }
+    return { monsters, spawns };
+  }
+
   /** Ask the game for the kill tracker now and then, and pass on the useful parts. */
   function requestAchievements() {
     const now = Date.now();
@@ -658,6 +682,10 @@ function register_stat_beat(game_context) {
         sendBankSnapshot(bank);
       }
       requestAchievements();
+      if (!monsterDataSent && game_context.G) {
+        process.send({ type: "monster_data", ...monsterData() });
+        monsterDataSent = true;
+      }
 
       result.bank_free_count = bank_free_count;
       result.bank_used_count = bank_used_count;

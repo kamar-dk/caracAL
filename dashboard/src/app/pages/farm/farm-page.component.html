@@ -1,0 +1,79 @@
+<mat-card appearance="outlined" class="inputs">
+  <div class="row">
+    <label>
+      Load from character
+      <select #pick (change)="loadFrom(pick.value)">
+        <option value="">Choose…</option>
+        @for (c of characters(); track c.name) {
+        <option [value]="c.name">{{ c.name }}</option>
+        }
+      </select>
+    </label>
+    <label>
+      Damage type
+      <select [ngModel]="me().damageType" (ngModelChange)="setType($event)">
+        <option value="physical">Physical</option>
+        <option value="magical">Magical</option>
+      </select>
+    </label>
+    <label>
+      Seconds lost per kill
+      <input type="number" [ngModel]="overhead()" (ngModelChange)="overhead.set($event)" />
+    </label>
+    <label>
+      Max HP loss per kill %
+      <input type="number" [ngModel]="maxLossPct()" (ngModelChange)="maxLossPct.set($event)" />
+    </label>
+    <label class="check">
+      <input type="checkbox" [ngModel]="onlySafe()" (ngModelChange)="onlySafe.set($event)" />
+      Only safe
+    </label>
+  </div>
+
+  <div class="fields">
+    @for (f of fields; track f.key) {
+    <label>
+      {{ f.label }}
+      <input type="number" [ngModel]="me()[f.key]" (ngModelChange)="set(f.key, $event)" />
+    </label>
+    }
+  </div>
+</mat-card>
+
+@if (!monsterData()) {
+<p class="empty">No monster data yet. It arrives once a character has started and the feed is connected.</p>
+} @else {
+<table class="farm">
+  <thead>
+    <tr>
+      <th>Monster</th>
+      <th>Where</th>
+      <th>HP</th>
+      <th>Kill time</th>
+      <th>Damage taken / kill</th>
+      <th>Hits to die</th>
+      <th>XP / kill</th>
+      <th>XP / hour</th>
+      <th></th>
+    </tr>
+  </thead>
+  <tbody>
+    @for (r of rows(); track r.id) {
+    <tr [class]="r.verdict">
+      <td>{{ r.name }}</td>
+      <td class="maps">{{ r.maps }}</td>
+      <td>{{ big(r.hp) }}</td>
+      <td>{{ time(r.ttk) }}</td>
+      <td>{{ big(r.takenPerKill) }}</td>
+      <td>{{ r.hitsToDie }}</td>
+      <td>{{ big(r.xpPerKill) }}</td>
+      <td>{{ big(r.xpPerHour) }}</td>
+      <td class="verdict">{{ r.verdict }}</td>
+    </tr>
+    }
+  </tbody>
+</table>
+<p class="note">
+  Estimates only: one monster at a time, average hits, no healing, no group aggro, no kiting.
+</p>
+}

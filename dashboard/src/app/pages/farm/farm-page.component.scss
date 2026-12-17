@@ -1,0 +1,97 @@
+:host {
+  display: block;
+  padding: 16px;
+}
+
+.inputs {
+  padding: 12px;
+  margin-bottom: 16px;
+}
+
+.row,
+.fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12px;
+  opacity: 0.9;
+
+  input[type='number'] {
+    width: 100px;
+  }
+
+  &.check {
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+  }
+}
+
+.farm {
+  width: 100%;
+  border-collapse: collapse;
+
+  th,
+  td {
+    padding: 6px 8px;
+    text-align: right;
+  }
+
+  th:first-child,
+  td:first-child,
+  th:nth-child(2),
+  td:nth-child(2) {
+    text-align: left;
+  }
+
+  thead th {
+    border-bottom: 1px solid #555;
+    font-weight: 600;
+  }
+
+  tbody tr {
+    border-bottom: 1px solid #333;
+  }
+
+  .maps {
+    font-size: 12px;
+    opacity: 0.7;
+    max-width: 220px;
+  }
+
+  .verdict {
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 700;
+  }
+
+  tr.safe .verdict {
+    color: #4caf50;
+  }
+
+  tr.risky .verdict {
+    color: #ffb300;
+  }
+
+  tr.deadly {
+    opacity: 0.55;
+
+    .verdict {
+      color: #f44336;
+    }
+  }
+}
+
+.note,
+.empty {
+  margin-top: 12px;
+  font-size: 12px;
+  opacity: 0.7;
+}

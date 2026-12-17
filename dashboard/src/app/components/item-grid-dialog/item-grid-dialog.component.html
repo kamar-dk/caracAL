@@ -7,8 +7,21 @@
   <div class="grid" [style.--cell]="cell + 'px'"
     [style.grid-template-columns]="'repeat(' + columns + ', ' + cell + 'px)'">
     @for (slot of slots(); track $index) {
-    <div class="cell">
+    @let t = tradeOf(slot);
+    <div class="cell" [class.swap]="t?.side === 'swap'" [class.buy]="t?.side === 'buy'"
+      [attr.title]="t ? tradeTitle(t) : null">
       <app-item-icon [item]="slot" [size]="cell" />
+
+      @if (t && t.side !== 'sell') {
+      <span class="tag">{{ t.side }}</span>
+      }
+
+      @if (t?.want; as want) {
+      <div class="want">
+        <app-item-icon [item]="want" [size]="wantSize" />
+      </div>
+      }
+
       @if (data.kind === 'trades' && priceOf(slot); as price) {
       <span class="price">{{ price }}</span>
       }
