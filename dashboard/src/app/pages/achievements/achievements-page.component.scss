@@ -8,6 +8,29 @@
   padding: 0.4rem 0.8rem 0.8rem;
 }
 
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 0.8rem;
+
+  button {
+    padding: 0.3rem 0.8rem;
+    border: 1px solid #555;
+    border-radius: 14px;
+    background: transparent;
+    color: inherit;
+    font-size: 0.9rem;
+    cursor: pointer;
+
+    &.active {
+      background: #2c3e5c;
+      border-color: #5a8cf0;
+      font-weight: 600;
+    }
+  }
+}
+
 .chips {
   display: flex;
   flex-wrap: wrap;

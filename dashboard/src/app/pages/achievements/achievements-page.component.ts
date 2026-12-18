@@ -1,4 +1,4 @@
-import { Component, computed, inject } from '@angular/core';
+import { Component, computed, inject, signal } from '@angular/core';
 import { DecimalPipe, NgTemplateOutlet } from '@angular/common';
 import { MatCardModule } from '@angular/material/card';
 import { BeatService } from '../../services/beat.service';
@@ -42,16 +42,35 @@ export class AchievementsPageComponent {
 
   readonly snapshot = this.service.achievements;
 
-  /** Best kill count per monster across all characters, and who holds it. */
+  /** '' = best across all characters, otherwise one character's name. */
+  readonly selected = signal('');
+
+  /** The selected character, or '' when none is chosen or it has gone away. */
+  readonly only = computed(() => {
+    const s = this.selected();
+    return s && this.snapshot()?.characters[s] ? s : '';
+  });
+
+  readonly characterNames = computed(() =>
+    Object.keys(this.snapshot()?.characters ?? {}).sort((a, b) => a.localeCompare(b)),
+  );
+
+  /** Kill count per monster, and who holds it: the best across all characters, or one character's own. */
   private readonly best = computed(() => {
     const snap = this.snapshot();
     const out: Record<string, { kills: number; holder: string }> = {};
     if (!snap) return out;
+    const only = this.only();
 
     for (const [name, c] of Object.entries(snap.characters)) {
+      if (only && name !== only) continue;
+
       for (const [mtype, kills] of Object.entries(c.monsters ?? {})) {
         if (kills > (out[mtype]?.kills ?? 0)) out[mtype] = { kills, holder: name };
       }
+
+      // "max" holds the best across all characters, so it doesn't belong in a single-character view
+      if (only) continue;
       for (const [mtype, entry] of Object.entries(c.max ?? {})) {
         if (!Array.isArray(entry)) continue;
         const [kills, holder] = entry;
@@ -61,7 +80,7 @@ export class AchievementsPageComponent {
     return out;
   });
 
-  /** One row per monster anyone has killed, closest to its next tier first. */
+  /** One row per monster with kills, sorted by name. */
   readonly rows = computed<Row[]>(() => {
     const snap = this.snapshot();
     if (!snap) return [];
@@ -119,7 +138,7 @@ export class AchievementsPageComponent {
       .slice(0, 6),
   );
 
-  /** Total stat bonuses from every completed tier, the same for all characters. */
+  /** Total stat bonuses from every completed tier. */
   readonly bonuses = computed(() => {
     const snap = this.snapshot() as AchievementsSnapshot | null;
     if (!snap) return [];

@@ -3,7 +3,9 @@
     <app-monster-picture [picture]="r.picture" [size]="36" />
     <div class="close-name">
       <div>{{ r.name }}</div>
+      @if (!only()) {
       <small>{{ r.holder }}</small>
+      }
     </div>
     <div class="close-bar">
       <div class="bar">
@@ -22,8 +24,19 @@
 @if (!snapshot()) {
 <p class="empty">Waiting for achievement data. It is requested every minute per character.</p>
 } @else {
+<div class="picker">
+  <button [class.active]="!only()" (click)="selected.set('')">All characters (best)</button>
+  @for (n of characterNames(); track n) {
+  <button [class.active]="only() === n" (click)="selected.set(n)">{{ n }}</button>
+  }
+</div>
+
 <mat-card appearance="outlined" class="group">
-  <mat-card-header><mat-card-title>Bonuses earned</mat-card-title></mat-card-header>
+  <mat-card-header>
+    <mat-card-title>
+      {{ only() ? 'Bonuses from ' + only() + ' alone' : 'Bonuses earned' }}
+    </mat-card-title>
+  </mat-card-header>
   <mat-card-content class="chips">
     @for (b of bonuses(); track b.stat) {
     <span class="chip">+{{ b.amount | number: '1.0-2' }} {{ b.stat }}</span>
@@ -39,7 +52,9 @@
       <div>
         <div class="title">{{ r.name }}</div>
         <div class="sub">Kills {{ r.kills | number }}</div>
+        @if (!only()) {
         <div class="sub">Best: {{ r.holder }}</div>
+        }
       </div>
     </div>
 
