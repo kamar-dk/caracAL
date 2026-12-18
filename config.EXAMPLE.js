@@ -59,6 +59,11 @@ module.exports = {
     //Windows: 924 is fine
     port: 1924,
   },
+  dashboard: {
+    enabled: true,
+    port: 1925,
+    allowed_origin: "http://localhost:4200",
+  },
   characters: {
     Wizard: {
       realm: "EUPVP",

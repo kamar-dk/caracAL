@@ -61,8 +61,8 @@ async function make_auth(base_url, email, password) {
         : typeof data;
     throw new Error(
       "unexpected login api response (" +
-        shape +
-        "). If you meant to use the thmsndk fork, make sure you cloned https://github.com/thmsndk/caracAL and ran: git checkout thmsn",
+      shape +
+      "). If you meant to use the thmsndk fork, make sure you cloned https://github.com/thmsndk/caracAL and ran: git checkout thmsn",
     );
   }
 
@@ -235,7 +235,7 @@ async function prompt_new_cfg(configPath) {
     console.warn("you did not enable any chars");
     console.log("but you can change that manually in the config file");
   }
-  const { realm, use_bwi, title, use_minimap, port, typescript_enabled } =
+  const { realm, use_bwi, title, use_dashboard, use_minimap, port, typescript_enabled } =
     await inquirer.prompt([
       {
         type: "list",
@@ -266,12 +266,19 @@ async function prompt_new_cfg(configPath) {
       },
       {
         type: "list",
+        name: "use_dashboard",
+        message:
+          "Do you want to enable the dashboard feed? (the Angular dashboard in ./dashboard connects to it)",
+        choices: yesno_choice,
+      },
+      {
+        type: "list",
         name: "use_minimap",
         message: `Do you also want to enable the minimap?
 If you want max performance you should choose no.`,
         choices: yesno_choice,
         when(answers) {
-          return answers.use_bwi;
+          return answers.use_bwi || answers.use_dashboard;
         },
       },
       {
@@ -323,6 +330,11 @@ If you want max performance you should choose no.`,
       enable_minimap: use_minimap || false,
       expose_CODE: false,
       port: port || default_web_panel_port(),
+    },
+    dashboard: {
+      enabled: use_dashboard || false,
+      port: 1925,
+      allowed_origin: "http://localhost:4200",
     },
     characters: all_chars.reduce((acc, c_name, i) => {
       acc[c_name] = {
@@ -421,9 +433,9 @@ module.exports = {
     ${ezpz("web_app.title", "Bot Controller")},
     //enables the monitoring dashboard
     ${ezpz("web_app.enable_bwi", false)},
-    //enables the minimap in dashboard
-    //setting this to true implicitly
-    //enables the dashboard
+    //generates minimap data for the characters. It is shown in the bot web
+    //interface when enable_bwi is on, and sent to the dashboard feed when
+    //dashboard.enabled is on. It does not start the web interface by itself.
     ${ezpz("web_app.enable_minimap", false)},
     //exposes the CODE directory via http
     //this lets you load and debug outside of caracAL
@@ -436,21 +448,29 @@ module.exports = {
     //Linux/macOS: avoid ports below 1024 (need root); Windows can use 924
     ${ezpz("web_app.port", default_web_panel_port())}
   },
+  dashboard: {
+    //starts the dashboard feed (socket.io) that the Angular dashboard in ./dashboard connects to
+    //the feed has no login, so only run it on a machine and network you trust
+    ${ezpz("dashboard.enabled", false)},
+    //port the feed listens on
+    ${ezpz("dashboard.port", 1925)},
+    //address the Angular dashboard is served from (CORS), a string or an array of strings
+    ${ezpz("dashboard.allowed_origin", "http://localhost:4200")}
+  },
   characters: {
 ${Object.entries(characters)
-  .map(
-    ([cname, cconf]) => `    ${JSON.stringify(cname)}:{
+      .map(
+        ([cname, cconf]) => `    ${JSON.stringify(cname)}:{
       realm: ${fallback(cconf.realm, "EUI")},
-      ${
-        cconf.typescript
-          ? "typescript: " + JSON.stringify(cconf.typescript)
-          : "script: " + fallback(cconf.script, "caracAL/examples/crabs.js")
-      },
+      ${cconf.typescript
+            ? "typescript: " + JSON.stringify(cconf.typescript)
+            : "script: " + fallback(cconf.script, "caracAL/examples/crabs.js")
+          },
       enabled: ${fallback(cconf.enabled, false)},
       version: ${fallback(cconf.version, 0)}
     }`,
-  )
-  .join(",\n")}
+      )
+      .join(",\n")}
   }
 };
 `;

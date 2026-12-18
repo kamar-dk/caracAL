@@ -138,12 +138,19 @@ function migrate_old_storage(path, localStorage) {
 
   const character_manage = cfg.characters;
 
+  // Dashboard feed settings. Off unless explicitly enabled, because the feed has no login.
+  const dashboard_cfg = cfg.dashboard || {};
+  const dashboard_enabled = dashboard_cfg.enabled === true;
+
   //TODO right now this server wont terminate.
   //this is fine atm because caracAL does not terminate when all chars stop.
   //when I change this in the future this might change as well.
   let bwi_instance = {};
   try {
-    if (cfg.web_app && (cfg.web_app.enable_bwi || cfg.web_app.enable_minimap)) {
+    // Only start the BWI server when the BWI itself is enabled. enable_minimap on
+    // its own just makes the characters generate minimap data (see enable_map below),
+    // which the dashboard feed picks up.
+    if (cfg.web_app && cfg.web_app.enable_bwi) {
       bwi_instance = new bwi({
         title: cfg.web_app.title,
         port: cfg.web_app.port,
@@ -183,10 +190,15 @@ function migrate_old_storage(path, localStorage) {
     console.error(`no web services will be available`);
   }
 
-  try {
-    dashboard_feed.start(1925);
-  } catch (e) {
-    console.error("failed to start dashboard feed", e);
+  if (dashboard_enabled) {
+    try {
+      dashboard_feed.start(
+        dashboard_cfg.port || 1925,
+        dashboard_cfg.allowed_origin || "http://localhost:4200",
+      );
+    } catch (e) {
+      console.error("failed to start dashboard feed", e);
+    }
   }
 
   function safe_send(target, data) {
@@ -229,7 +241,7 @@ function migrate_old_storage(path, localStorage) {
     const waiting = login_turn.queue.map((x) => x.char_name);
     console.log(
       `login turn granted to ${holder.char_name}` +
-        (waiting.length > 0 ? ` (waiting: ${waiting.join(", ")})` : ""),
+      (waiting.length > 0 ? ` (waiting: ${waiting.join(", ")})` : ""),
     );
     safe_send(holder.proc, { type: "login_turn_grant" });
   }
@@ -284,9 +296,9 @@ function migrate_old_storage(path, localStorage) {
             dropping = false;
           });
         }
-      } catch (_) {}
+      } catch (_) { }
     });
-    src.on("error", () => {});
+    src.on("error", () => { });
   }
 
   // BWI panels: destroy exactly once. softkill can outrun process exit, and a
@@ -299,7 +311,7 @@ function migrate_old_storage(path, localStorage) {
     monitor._caracalDestroyed = true;
     try {
       monitor.destroy();
-    } catch (_) {}
+    } catch (_) { }
   }
 
   function detach_and_destroy_monitor(char_block) {
@@ -355,7 +367,7 @@ function migrate_old_storage(path, localStorage) {
       console.log("Hard-terminating client");
       try {
         proc.kill("SIGKILL");
-      } catch (_) {}
+      } catch (_) { }
     }
   }
 
@@ -513,16 +525,16 @@ function migrate_old_storage(path, localStorage) {
     const permissionArgv =
       !skipPermission && nodeMajor >= 22
         ? [
-            permissionFlag,
-            "--allow-addons",
-            "--allow-net",
-            `--allow-fs-read=${path.resolve("./src")}`,
-            `--allow-fs-read=${path.resolve("./node_modules")}`,
-            `--allow-fs-read=${path.resolve("./game_files")}`,
-            `--allow-fs-read=${path.resolve("./CODE")}`,
-            `--allow-fs-read=${path.resolve("./TYPECODE.out")}`,
-            "--allow-fs-read=/etc/fonts",
-          ]
+          permissionFlag,
+          "--allow-addons",
+          "--allow-net",
+          `--allow-fs-read=${path.resolve("./src")}`,
+          `--allow-fs-read=${path.resolve("./node_modules")}`,
+          `--allow-fs-read=${path.resolve("./game_files")}`,
+          `--allow-fs-read=${path.resolve("./CODE")}`,
+          `--allow-fs-read=${path.resolve("./TYPECODE.out")}`,
+          "--allow-fs-read=/etc/fonts",
+        ]
         : [];
     const result = child_process.fork("./src/CharacterThread.js", [], {
       stdio: ["ignore", "pipe", "pipe", "ipc"],
@@ -741,7 +753,9 @@ function migrate_old_storage(path, localStorage) {
       }
     });
 
-    dashboard_feed.attach(char_name, char_block);
+    if (dashboard_enabled) {
+      dashboard_feed.attach(char_name, char_block);
+    }
 
     if (bwi_instance.publisher) {
       // Replace any leftover panel from a prior race (should already be null
@@ -858,7 +872,7 @@ function migrate_old_storage(path, localStorage) {
       ) {
         return LOCAL_STALE_STAT_BEAT_MS;
       }
-    } catch (_) {}
+    } catch (_) { }
     return STALE_STAT_BEAT_MS;
   }
   const staleStatBeatMs = resolveStaleStatBeatMs();

@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { Server } = require("socket.io");
 
-const io = new Server({ cors: { origin: "http://localhost:4200" } }); // the Angular dev server
+let io = null; // created in start(), only when the dashboard is enabled
 const latest = new Map();
 const achievements = { defs: null, characters: {} };
 const minimaps = new Map();
@@ -59,7 +59,8 @@ function createRateTracker() {
     };
 }
 
-function start(port = 1925) {
+function start(port = 1925, origin = "http://localhost:4200") {
+    io = new Server({ cors: { origin } }); // origin can also be an array of allowed origins
     io.on("connection", (socket) => {
         for (const [name, beat] of latest) socket.emit("beat", { name, ...beat });
         for (const [name, mmap] of minimaps) socket.emit("minimap", { name, ...mmap });
@@ -72,6 +73,7 @@ function start(port = 1925) {
 }
 
 function attach(char_name, char_block) {
+    if (!io) return;
     const proc = char_block.instance;
     let lastSent = 0;
     const trackRates = createRateTracker();
