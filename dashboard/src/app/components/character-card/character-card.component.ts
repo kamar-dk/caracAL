@@ -9,6 +9,7 @@ import { SkinIconComponent } from '../skin-icon/skin-icon.component';
 import { MinimapComponent } from '../minimap/minimap.component';
 import { HuntProgressService } from '../../services/hunt-progress.service';
 import { BeatService } from '../../services/beat.service';
+import { LootDialogComponent } from '../loot-dialog/loot-dialog.component';
 
 type BuffKind = 'debuff' | 'buff' | 'condition';
 
@@ -219,6 +220,13 @@ export class CharacterCardComponent {
     this.dialog.open(ItemGridDialogComponent, {
       data: { name: this.beat().name, kind },
       maxWidth: '95vw',
+    });
+  }
+
+  openLoot() {
+    this.dialog.open(LootDialogComponent, {
+      data: { name: this.beat().name },
+      width: '560px',
     });
   }
 }

@@ -99,6 +99,15 @@
         <span class="percent">{{ pctText(shop().used, shop().total) }}%</span>
       </div>
       }
+
+      <div class="row clickable" tabindex="0" title="Show loot" (click)="openLoot()" (keydown.enter)="openLoot()">
+        <span class="label">Loot</span>
+        <div class="bar loot">
+          <span>{{ beat().loot?.length ?? 0 }} drops</span>
+        </div>
+        <span class="percent">&nbsp;</span>
+      </div>
+
     </mat-card>
 
     @if (beat().hunt; as hunt) {

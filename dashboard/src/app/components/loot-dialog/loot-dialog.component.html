@@ -1,0 +1,49 @@
+<h2 mat-dialog-title>
+  Loot
+  <small>{{ data.name }}</small>
+</h2>
+
+<mat-dialog-content>
+  <div class="bar">
+    <div class="views">
+      <button [class.active]="view() === 'recent'" (click)="view.set('recent')">Recent</button>
+      <button [class.active]="view() === 'totals'" (click)="view.set('totals')">Totals</button>
+    </div>
+    <input type="search" placeholder="Search items" [ngModel]="query()" (ngModelChange)="query.set($event)" />
+    <span class="count">{{ drops().length }} drops</span>
+  </div>
+
+  @if (drops().length === 0) {
+  <p class="empty">Nothing looted yet.</p>
+  } @else if (view() === 'recent') {
+  @for (l of drops(); track $index) {
+  <div class="line">
+    <span class="time">{{ clock(l.time) }}</span>
+    <app-item-icon [item]="l" [size]="32" />
+    <span class="name">
+      {{ l.gName }}
+      @if (l.level) { <span class="lvl">+{{ l.level }}</span> }
+      @if (l.p) { <span class="chip">{{ l.p }}</span> }
+    </span>
+    @if (l.q > 1) { <span class="qty">×{{ l.q }}</span> }
+  </div>
+  }
+  } @else {
+  @for (t of totals(); track t.key) {
+  <div class="line">
+    <app-item-icon [item]="t" [size]="32" />
+    <span class="name">
+      {{ t.gName }}
+      @if (t.level) { <span class="lvl">+{{ t.level }}</span> }
+      @if (t.p) { <span class="chip">{{ t.p }}</span> }
+    </span>
+    <span class="qty">×{{ t.q }}</span>
+    <span class="drops">{{ t.drops }} {{ t.drops === 1 ? 'drop' : 'drops' }}</span>
+  </div>
+  }
+  }
+</mat-dialog-content>
+
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close>Close</button>
+</mat-dialog-actions>
