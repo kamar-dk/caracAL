@@ -21,9 +21,11 @@ export class BeatService {
     Object.values(this.beats()).sort((a, b) => a.name.localeCompare(b.name)),
   );
 
-  readonly totalGold = computed(() =>
+  readonly characterGold = computed(() =>
     this.characters().reduce((sum, c) => sum + (c.gold ?? 0), 0),
   );
+
+  readonly totalGold = computed(() => this.characterGold() + (this.bank()?.gold ?? 0));
 
   readonly minimaps = signal<Record<string, Minimap>>({});
 
