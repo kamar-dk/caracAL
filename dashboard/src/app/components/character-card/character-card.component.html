@@ -201,6 +201,21 @@
     </mat-card>
     }
 
+    @if (activities().length > 0) {
+    <mat-card appearance="outlined" class="group">
+      <mat-card-subtitle>Activity</mat-card-subtitle>
+      <div class="buffs">
+        @for (a of activities(); track a.key) {
+        <div class="buff" [attr.data-kind]="a.kind">
+          <div class="buff-fill" [style.width.%]="a.pct"></div>
+          <span class="buff-label">{{ a.label }}</span>
+          <span class="buff-time">{{ a.time }}</span>
+        </div>
+        }
+      </div>
+    </mat-card>
+    }
+
     @if (stats().length > 0) {
     <mat-card appearance="outlined" class="group">
       <mat-card-subtitle>Stats</mat-card-subtitle>

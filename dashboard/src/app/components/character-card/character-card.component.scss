@@ -247,3 +247,11 @@ mat-card {
     }
   }
 }
+
+.buff[data-kind='channel'] .buff-fill {
+  background: rgba(171, 71, 188, 0.55); // purple
+}
+
+.buff[data-kind='progress'] .buff-fill {
+  background: rgba(255, 167, 38, 0.55); // orange
+}

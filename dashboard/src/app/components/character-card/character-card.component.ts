@@ -126,6 +126,39 @@ export class CharacterCardComponent {
     })).filter((g) => g.items.length > 0);
   });
 
+    /** Channeled actions (town teleport, revival, fishing) and progress actions (upgrade, compound, exchange). */
+  readonly activities = computed(() => {
+    const b = this.beat();
+
+    const bar = (
+      key: string,
+      kind: 'channel' | 'progress',
+      label: string,
+      ms: number | undefined,
+      ims: number,
+    ) => ({
+      key: `${kind}-${key}`,
+      kind,
+      label,
+      // fills up as the action progresses; full when there is no timer to go by
+      pct: ms !== undefined && ims > 0 ? Math.min(100, Math.max(0, 100 - (ms / ims) * 100)) : 100,
+      time: ms !== undefined ? formatMs(ms) : '',
+    });
+
+    const channels = Object.entries(b.c ?? {}).map(([key, c]) =>
+      bar(key, 'channel', c.name || key, c.ms, c.ims),
+    );
+
+    const progress = Object.entries(b.q ?? {}).map(([key, p]) => {
+      // num is the inventory slot of the item being upgraded or compounded
+      const item = p.num !== undefined ? b.items?.[p.num] : null;
+      const what = item ? ` ${item.name}${item.level ? ` +${item.level}` : ''}` : '';
+      return bar(key, 'progress', `${p.name || key}${what}`, p.ms, p.ims);
+    });
+
+    return [...channels, ...progress];
+  });
+
   /** Skill cooldowns as timer bars. The merchant also sees "Ready" for skills off cooldown. */
   readonly cooldowns = computed(() => {
     const beat = this.beat();
