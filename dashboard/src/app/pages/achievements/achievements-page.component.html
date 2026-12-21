@@ -51,6 +51,7 @@
       <app-monster-picture [picture]="r.picture" [size]="64" />
       <div>
         <div class="title">{{ r.name }}</div>
+        <div class="sub">{{ r.mtype }} </div>
         <div class="sub">Kills {{ r.kills | number }}</div>
         @if (!only()) {
         <div class="sub">Best: {{ r.holder }}</div>
