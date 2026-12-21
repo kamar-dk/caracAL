@@ -249,6 +249,11 @@ export class CharacterCardComponent {
     return Math.floor(this.pct(value, max));
   }
 
+  modifierPct(value: number | undefined) {
+    if (value == undefined ) return `0%`
+    return `${value * 100}%`
+  }
+
   openGrid(kind: 'inventory' | 'gear' | 'trades') {
     this.dialog.open(ItemGridDialogComponent, {
       data: { name: this.beat().name, kind },
