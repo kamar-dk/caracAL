@@ -16,6 +16,10 @@ small {
   width: var(--cell);
   height: var(--cell);
 
+  app-item-icon {
+      pointer-events: none; // let the hover reach .cell so its tooltip shows
+    }
+
   &.swap {
     outline: 2px solid #ab47bc;
     outline-offset: -2px;

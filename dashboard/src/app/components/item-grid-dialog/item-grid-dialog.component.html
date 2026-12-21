@@ -9,7 +9,7 @@
     @for (slot of slots(); track $index) {
     @let t = tradeOf(slot);
     <div class="cell" [class.swap]="t?.side === 'swap'" [class.buy]="t?.side === 'buy'"
-      [attr.title]="t ? tradeTitle(t) : null">
+      [attr.title]="t ? tradeTitle(t) : itemTitle(slot)">
       <app-item-icon [item]="slot" [size]="cell" />
 
       @if (t && t.side !== 'sell') {

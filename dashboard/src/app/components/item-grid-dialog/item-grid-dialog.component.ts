@@ -32,6 +32,12 @@ export class ItemGridDialogComponent {
     this.beats.characters().find((c) => c.name === this.data.name),
   );
 
+  itemTitle(slot: unknown): string | null {
+    const i = slot as { name?: string; level?: number; q?: number; p?: string } | null;
+    if (!i?.name) return null;
+    return `${i.name}${i.level ? ` +${i.level}` : ''}${i.q && i.q > 1 ? ` x${i.q}` : ''}${i.p ? ` (${i.p})` : ''}`;
+  }
+
   readonly slots = computed(() => {
     const b = this.beat();
     if (!b) return [];
