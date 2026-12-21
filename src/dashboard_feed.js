@@ -7,6 +7,7 @@ const latest = new Map();
 const achievements = { defs: null, characters: {} };
 const minimaps = new Map();
 let monsterData = null;
+let itemData = null; // item definitions + titles, sent by the first character that logs in
 
 const BANK_FILE = path.join(__dirname, "..", "dashboard-bank.json");
 let bank = null;
@@ -68,6 +69,7 @@ function start(port = 1925, origin = "http://localhost:4200") {
         if (atlas) socket.emit("atlas", atlas);
         if (achievements.defs) socket.emit("achievements", achievements);
         if (monsterData) socket.emit("monster_data", monsterData);
+        if (itemData) socket.emit("item_data", itemData); // NEW
     });
     io.listen(port);
 }
@@ -100,6 +102,14 @@ function attach(char_name, char_block) {
         if (m.type === "monster_data") {
             monsterData = { monsters: m.monsters, spawns: m.spawns };
             io.emit("monster_data", monsterData);
+            return;
+        }
+        // NEW: every character sends this, but the data is the same, so keep the first one only
+        if (m.type === "item_data") {
+            if (!itemData) {
+                itemData = { items: m.items, titles: m.titles, doublehand: m.doublehand };
+                io.emit("item_data", itemData);
+            }
             return;
         }
 

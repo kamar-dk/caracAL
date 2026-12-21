@@ -496,6 +496,7 @@ function register_stat_beat(game_context) {
   }
 
   let monsterDataSent = false;
+  let itemDataSent = false;
 
   /** Static monster data (numbers, strings, flags) and where each monster spawns. Sent once. */
   function monsterData() {
@@ -517,6 +518,26 @@ function register_stat_beat(game_context) {
       }
     }
     return { monsters, spawns };
+  }
+
+  const ITEM_DROP_KEYS = new Set(["skin", "skin_a", "skin_b", "skin_c", "skin_r", "cx"]);
+
+  /** Static item definitions + titles, for the dashboard's item dialog. Sent once. */
+  function itemData() {
+    const G = game_context.G;
+    const items = {};
+    for (const [id, g] of Object.entries((G && G.items) || {})) {
+      const slim = { id };
+      for (const [key, value] of Object.entries(g)) {
+        if (!ITEM_DROP_KEYS.has(key)) slim[key] = value;
+      }
+      items[id] = slim;
+    }
+    return {
+      items,
+      titles: (G && G.titles) || {},
+      doublehand: game_context.doublehand_types || [],
+    };
   }
 
   /** Ask the game for the kill tracker now and then, and pass on the useful parts. */
@@ -685,6 +706,11 @@ function register_stat_beat(game_context) {
       if (!monsterDataSent && game_context.G) {
         process.send({ type: "monster_data", ...monsterData() });
         monsterDataSent = true;
+      }
+
+      if (!itemDataSent && game_context.G) {
+        process.send({ type: "item_data", ...itemData() });
+        itemDataSent = true;
       }
 
       result.bank_free_count = bank_free_count;

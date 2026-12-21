@@ -5,6 +5,8 @@ import { BeatService } from '../../services/beat.service';
 import { ItemIconComponent } from '../item-icon/item-icon.component';
 import { abbreviate } from '../../utils/item-display';
 import { TradeListing } from '../../models/stat-beat.model';
+import { MatDialog } from '@angular/material/dialog';
+import { ItemDialogComponent } from '../item-dialog/item-dialog.component';
 
 export interface ItemGridDialogData {
   name: string;
@@ -18,6 +20,7 @@ export interface ItemGridDialogData {
   styleUrl: './item-grid-dialog.component.scss',
 })
 export class ItemGridDialogComponent {
+  private readonly dialog = inject(MatDialog);
   readonly data = inject<ItemGridDialogData>(MAT_DIALOG_DATA);
   private readonly beats = inject(BeatService);
 
@@ -67,5 +70,10 @@ export class ItemGridDialogComponent {
     if (t.side === 'swap' && t.want) return `Swap ${fmt(t)} for ${fmt(t.want)}`;
     const verb = t.side === 'buy' ? 'Buying' : 'Selling';
     return `${verb} ${fmt(t)}${t.price ? ` for ${t.price.toLocaleString()}` : ''}`;
+  }
+
+  openItem(slot: any) {
+    if (!slot?.name) return;
+    this.dialog.open(ItemDialogComponent, { data: slot, autoFocus: false });
   }
 }

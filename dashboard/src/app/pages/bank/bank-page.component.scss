@@ -49,3 +49,11 @@ mat-card {
     gap: 2px;
     justify-content: center;
 }
+
+.cell {
+    cursor: pointer;
+
+    app-item-icon {
+        pointer-events: none; // let the click reach .cell
+    }
+}

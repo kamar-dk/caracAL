@@ -1,0 +1,27 @@
+<div class="tip">
+    @if (info(); as i) {
+    <div class="title">{{ i.title }}</div>
+    @if (i.level) {
+    <div class="title">+{{ i.level }}</div>
+    }
+    <hr />
+    @for (s of i.stats; track s.label) {
+    <div class="stat"><span [style.color]="s.color">{{ s.label }}</span>: {{ s.value }}</div>
+    }
+    @if (i.grade) {
+    <div class="stat"><span class="grade">Grade</span>: {{ i.grade }}</div>
+    }
+    @if (i.type) {
+    <div class="stat"><span class="type">Type</span>: {{ i.type }}</div>
+    }
+    @if (i.qty) {
+    <div class="stat">Quantity: {{ i.qty }}</div>
+    }
+    @for (n of i.notes; track n) {
+    <div class="note">[i]: {{ n }}</div>
+    }
+    } @else {
+    <div class="title">{{ item.name }}</div>
+    <div class="note">Item data not loaded yet</div>
+    }
+</div>
