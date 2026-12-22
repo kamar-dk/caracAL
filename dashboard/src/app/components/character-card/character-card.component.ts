@@ -1,6 +1,6 @@
 import { Component, input, computed, inject } from '@angular/core';
 import { DecimalPipe } from '@angular/common';
-import { StatBeat } from '../../models/stat-beat.model';
+import { Condition, StatBeat } from '../../models/stat-beat.model';
 import { MatCardModule } from '@angular/material/card';
 import { MatDialog } from '@angular/material/dialog';
 import { ItemGridDialogComponent } from '../item-grid-dialog/item-grid-dialog.component';
@@ -36,6 +36,14 @@ const STAT_LABELS: [key: string, label: string][] = [
   ['apiercing', 'A. pierce'],
   ['rpiercing', 'R. pierce'],
 ];
+
+const CONDITION_META = new Set(['name', 'skin', 'buff', 'debuff', 'duration', 'explanation', 'ms', 'ims', 'f', 'ex', 'sn', 'id']);
+
+const EFFECT_LABELS = new Map<string, string>([
+  ...STAT_LABELS,
+  ['luck', 'Luck'], ['gold', 'Gold'], ['xp', 'XP'], ['hp', 'HP'], ['mp', 'MP'],
+  ['int', 'Int'], ['str', 'Str'], ['dex', 'Dex'], ['vit', 'Vit'], ['for', 'For'],
+]);
 
 const compact = new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 });
 
@@ -115,7 +123,7 @@ export class CharacterCardComponent {
       const kind: BuffKind = c.debuff ? 'debuff' : c.buff ? 'buff' : 'condition';
       const pct = timed && c.ims > 0 ? (c.ms! / c.ims) * 100 : 100;
       return [
-        { key, kind, label: c.name || key, skin: c.skin ?? key, pct, time: timed ? formatMs(c.ms!) : '∞' },
+        { key, kind, label: c.name || key, skin: c.skin ?? key, pct, time: timed ? formatMs(c.ms!) : '∞', tip: this.conditionTip(key, c) },
       ];
     });
 
@@ -266,5 +274,22 @@ export class CharacterCardComponent {
       data: { name: this.beat().name },
       width: '560px',
     });
+  }
+
+  /** Tooltip text for a buff: name, the game's explanation, who applied it, and every numeric effect. */
+  private conditionTip(key: string, c: Exclude<Condition, boolean>): string {
+    const def = (this.beats.conditionData()?.[key] ?? {}) as Record<string, unknown>;
+    const lines: string[] = [c.name || key];
+
+    const explanation = def['explanation'];
+    if (typeof explanation === 'string') lines.push(explanation);
+    if (c.f) lines.push(`From ${c.f}`);
+
+    // The beat's own values win, because auras carry their numbers there
+    for (const [k, v] of Object.entries({ ...def, ...c })) {
+      if (CONDITION_META.has(k) || typeof v !== 'number') continue;
+      lines.push(`${EFFECT_LABELS.get(k) ?? k}: ${v > 0 ? '+' : ''}${v}`);
+    }
+    return lines.join('\n');
   }
 }

@@ -497,6 +497,7 @@ function register_stat_beat(game_context) {
 
   let monsterDataSent = false;
   let itemDataSent = false;
+  let conditionDataSent = false;
 
   /** Static monster data (numbers, strings, flags) and where each monster spawns. Sent once. */
   function monsterData() {
@@ -711,6 +712,11 @@ function register_stat_beat(game_context) {
       if (!itemDataSent && game_context.G) {
         process.send({ type: "item_data", ...itemData() });
         itemDataSent = true;
+      }
+
+      if (!conditionDataSent && game_context.G) {
+        process.send({ type: "condition_data", conditions: game_context.G.conditions || {} });
+        conditionDataSent = true;
       }
 
       result.bank_free_count = bank_free_count;

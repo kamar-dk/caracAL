@@ -255,3 +255,7 @@ mat-card {
 .buff[data-kind='progress'] .buff-fill {
   background: rgba(255, 167, 38, 0.55); // orange
 }
+
+.buff app-skin-icon {
+  pointer-events: none; // let the hover reach .buff so its tooltip shows
+}

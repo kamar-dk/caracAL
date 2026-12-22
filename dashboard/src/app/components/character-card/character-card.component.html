@@ -188,7 +188,7 @@
       <mat-card-subtitle>{{ g.title }}</mat-card-subtitle>
       <div class="buffs">
         @for (b of g.items; track b.key) {
-        <div class="buff" [attr.data-kind]="b.kind">
+        <div class="buff" [attr.data-kind]="b.kind" [attr.title]="b.tip">
           <div class="buff-fill" [style.width.%]="b.pct"></div>
           <span class="buff-label">
             <app-skin-icon [skin]="b.skin" [size]="24" />

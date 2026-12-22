@@ -31,6 +31,8 @@ export class BeatService {
 
   readonly minimaps = signal<Record<string, Minimap>>({});
 
+  readonly conditionData = signal<Record<string, Record<string, unknown>> | null>(null);
+
   constructor() {
     const socket = io('http://localhost:1925');
 
@@ -48,6 +50,7 @@ export class BeatService {
     );
     socket.on('monster_data', (d: MonsterData) => this.monsterData.set(d));
     socket.on('item_data', (d: ItemData) => this.itemData.set(d));
+    socket.on('condition_data', (d: Record<string, Record<string, unknown>>) => this.conditionData.set(d));
 
     socket.on('gone', (name: string) => {
       this.beats.update((all) => {
