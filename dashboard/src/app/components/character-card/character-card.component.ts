@@ -258,9 +258,9 @@ export class CharacterCardComponent {
   }
 
   modifierPct(value: number | undefined) {
-    if (value == undefined ) return `0%`
-    return `${value * 100}%`
-  }
+    if (value == undefined) return `0%`;
+    return `${Number((value * 100).toFixed(1))}%`;
+}
 
   openGrid(kind: 'inventory' | 'gear' | 'trades') {
     this.dialog.open(ItemGridDialogComponent, {
