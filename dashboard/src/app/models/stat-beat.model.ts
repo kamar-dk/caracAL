@@ -7,6 +7,7 @@ export interface ItemInstance {
   q?: number; // quantity
   p?: string; // special property, e.g. "shiny", "glitched"
   slot?: string; // only on gear entries
+  stat_type?: string;
 }
 
 /** hpPot / mpPot: best potion type plus the total quantity across all stacks */

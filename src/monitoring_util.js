@@ -26,6 +26,7 @@ function slimItemInstance(item) {
   if (typeof item.level === "number") out.level = item.level;
   if (typeof item.q === "number") out.q = item.q;
   if (item.p) out.p = item.p;
+  if (item.stat_type) out.stat_type = item.stat_type; // which stat a stat scroll put on the item
   return out;
 }
 
@@ -160,10 +161,6 @@ function slimTradeListingsFromCharacter(character) {
 }
 
 function slimGearGridFromCharacter(character) {
-  const atlasApi = loadAtlasHelpers();
-  if (atlasApi && typeof atlasApi.slimGearGrid === "function") {
-    return atlasApi.slimGearGrid(character);
-  }
   const order = [
     "earring1",
     "helmet",

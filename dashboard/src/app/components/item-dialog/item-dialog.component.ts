@@ -1,7 +1,7 @@
 import { Component, computed, inject } from '@angular/core';
 import { MAT_DIALOG_DATA, MatDialogModule } from '@angular/material/dialog';
 import { BeatService } from '../../services/beat.service';
-import { ItemRef, STAT_ROWS, calcItem, formatStat, gradeOf, titleOf } from '../../utils/item-math';
+import { ItemRef, STAT_ROWS, calcItem, calcMapVariants, formatStat, gradeOf, titleOf } from '../../utils/item-math';
 
 @Component({
   selector: 'app-item-dialog',
@@ -27,6 +27,14 @@ export class ItemDialogComponent {
       .filter(r => typeof prop[r.key] === 'number' && prop[r.key] !== 0)
       .map(r => ({ label: r.label, color: r.color, value: formatStat(prop[r.key], r.fmt) }));
 
+    // Bonuses that only apply on a certain map, shown as their own block
+    const variants = calcMapVariants(this.item, data).map(v => ({
+      map: v.map.charAt(0).toUpperCase() + v.map.slice(1),
+      stats: STAT_ROWS
+        .filter(r => typeof v.prop[r.key] === 'number' && v.prop[r.key] !== 0)
+        .map(r => ({ label: r.label, color: r.color, value: formatStat(v.prop[r.key], r.fmt) })),
+    }));
+
     const notes: string[] = [];
     if (def.upgrade) notes.push('Upgradeable');
     if (def.compound) notes.push('Compoundable');
@@ -35,6 +43,7 @@ export class ItemDialogComponent {
       title: `${prefix} ${def.name}`.trim(),
       level,
       stats,
+      variants,
       grade: gradeOf(def, level),
       type: def.type ? def.type.replace(/_/g, ' ') : '',
       notes,

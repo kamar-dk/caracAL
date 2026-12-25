@@ -110,6 +110,73 @@ export function calcItem(item: ItemRef, data: ItemData): Record<string, any> | n
   return prop;
 }
 
+/** Keys that hold objects inside an item definition but are not map variants. */
+const NOT_MAP_KEYS = new Set(['upgrade', 'compound', 'legacy', 'class', 'gives', 'craft', 'set']);
+
+/** The multiplier the game applies to the bonus of upgrade/compound step i. */
+function levelMultiplier(isUpgrade: boolean, i: number): number {
+  if (isUpgrade) {
+    if (i === 7) return 1.25;
+    if (i === 8) return 1.5;
+    if (i === 9) return 2;
+    if (i === 10) return 3;
+    if (i === 11) return 1.25;
+    if (i === 12) return 1.25;
+    return 1;
+  }
+  if (i === 5) return 1.25;
+  if (i === 6) return 1.5;
+  if (i === 7) return 2;
+  if (i >= 8) return 3;
+  return 1;
+}
+
+export interface MapVariant {
+  map: string;
+  prop: Record<string, number>;
+}
+
+/**
+ * Extra stats an item gives only on a certain map, e.g. Ice Skates in winterland:
+ * def.winterland = { speed: 25, upgrade: { speed: 1 } }
+ */
+export function calcMapVariants(item: ItemRef, data: ItemData): MapVariant[] {
+  const def: ItemDef | undefined = data.items[item.name];
+  if (!def) return [];
+
+  const level = item.level || 0;
+  const variants: MapVariant[] = [];
+
+  for (const [map, value] of Object.entries(def)) {
+    if (NOT_MAP_KEYS.has(map) || !value || typeof value !== 'object' || Array.isArray(value)) continue;
+    const variant = value as Record<string, any>;
+
+    const prop: Record<string, number> = {};
+    for (const k of Object.keys(variant)) {
+      if (ZERO_KEYS.includes(k) && typeof variant[k] === 'number') prop[k] = variant[k];
+    }
+    if (Object.keys(prop).length === 0) continue; // not a map variant (for example class variants)
+
+    const isUpgrade = !!variant['upgrade'];
+    const uDef: Record<string, any> | undefined = variant['upgrade'] || variant['compound'];
+    if (uDef) {
+      for (let i = 1; i <= level; i++) {
+        const m = levelMultiplier(isUpgrade, i);
+        for (const k in uDef) {
+          if (k === 'stat' || typeof uDef[k] !== 'number') continue;
+          prop[k] = (prop[k] ?? 0) + uDef[k] * m;
+        }
+      }
+    }
+
+    for (const k in prop) {
+      if (!NO_ROUND.has(k)) prop[k] = Math.round(prop[k]);
+    }
+    variants.push({ map, prop });
+  }
+  return variants;
+}
+
 export type StatFmt = 'plain' | 'plus' | 'pct' | 'pluspct';
 
 export interface StatRow { key: string; label: string; color: string; fmt: StatFmt; }

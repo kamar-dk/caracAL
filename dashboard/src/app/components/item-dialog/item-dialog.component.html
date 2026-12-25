@@ -8,6 +8,14 @@
     @for (s of i.stats; track s.label) {
     <div class="stat"><span [style.color]="s.color">{{ s.label }}</span>: {{ s.value }}</div>
     }
+    @for (v of i.variants; track v.map) {
+    <div class="bonus">
+        <div class="stat"><span class="bonus-label">Bonus</span>: {{ v.map }} [Only]</div>
+        @for (s of v.stats; track s.label) {
+        <div class="stat"><span [style.color]="s.color">{{ s.label }}</span>: {{ s.value }}</div>
+        }
+    </div>
+    }
     @if (i.grade) {
     <div class="stat"><span class="grade">Grade</span>: {{ i.grade }}</div>
     }
