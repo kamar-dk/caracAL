@@ -27,6 +27,9 @@ const PLACE = (v) => {
 const NUMBER = (min, max) => (v) =>
   Number.isFinite(v) && v >= min && v <= max ? null : `must be a number from ${min} to ${max}`;
 
+const ENUM = (...allowed) => (v) =>
+  allowed.includes(v) ? null : `must be one of: ${allowed.join(", ")}`;
+
 const LIST = (item, min, max) => {
   const check = (v, ctx) => {
     if (!Array.isArray(v) || v.length < min || v.length > max) return `needs ${min}-${max} entries`;
@@ -41,6 +44,11 @@ const LIST = (item, min, max) => {
 };
 
 const SCHEMA = {
+  // what the character does: monster hunts, or farming with autoCombat
+  "mode": ENUM("hunt", "combat"),
+  // priest: heal below this share of max HP (0 = never)
+  "heal.selfBelow": NUMBER(0, 1),
+  "heal.partyBelow": NUMBER(0, 1),
   // characters that farm with autoCombat directly
   "combat.monsters": LIST(MONSTER, 1, 5), // priority order, the last one is the farm spot
   "combat.places": LIST(PLACE, 1, 10), // positions to rotate between

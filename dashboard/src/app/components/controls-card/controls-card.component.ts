@@ -6,7 +6,7 @@ import { CommandService } from '../../services/command.service';
 import { StatBeat } from '../../models/stat-beat.model';
 import { CommandResult, PlaceValue } from '../../models/settings.model';
 
-type Kind = 'monsters' | 'places' | 'number';
+type Kind = 'monsters' | 'places' | 'number' | 'choice';
 
 interface Row {
   path: string;
@@ -14,9 +14,21 @@ interface Row {
   hint?: string;
   kind: Kind;
   allowEmpty?: boolean;
+  choices?: { value: string; label: string }[];
 }
 
 const ROWS: Row[] = [
+  {
+    path: 'mode',
+    label: 'What it does',
+    kind: 'choice',
+    choices: [
+      { value: 'hunt', label: 'Monster hunts' },
+      { value: 'combat', label: 'Farm monsters' },
+    ],
+  },
+  { path: 'heal.selfBelow', label: 'Heal itself below (share of max HP)', hint: '0.5 = half, 0 = never', kind: 'number' },
+  { path: 'heal.partyBelow', label: 'Heal party members below (share of max HP)', hint: '0 = never', kind: 'number' },
   { path: 'combat.monsters', label: 'Monsters', hint: 'rare first, farm spot last', kind: 'monsters' },
   { path: 'combat.places', label: 'Places', hint: 'map, or map:x:y, comma separated', kind: 'places' },
   { path: 'combat.switchMinutes', label: 'Minutes at each place', kind: 'number' },
@@ -77,7 +89,17 @@ export class ControlsCardComponent {
   private readonly effective = computed(() => this.character().effective ?? {});
 
   /** Only the settings this character's scripts actually read. */
-  readonly rows = computed(() => ROWS.filter((r) => r.path in this.effective()));
+   /** Only the settings this character's scripts read, and only those of the mode it is in. */
+  readonly rows = computed(() => {
+    const effective = this.effective();
+    const mode = effective['mode'];
+    return ROWS.filter((r) => {
+      if (!(r.path in effective)) return false;
+      if (mode === 'combat' && r.path.startsWith('hunt.')) return false;
+      if (mode === 'hunt' && r.path.startsWith('combat.')) return false;
+      return true;
+    });
+  });
 
   /** Monsters that have a known spawn, for the dropdowns. */
   readonly monsterOptions = computed(() => {
@@ -98,7 +120,7 @@ export class ControlsCardComponent {
   /** Current value as text, for editing. */
   private editText(row: Row): string {
     const v = this.effective()[row.path];
-    if (row.kind === 'number') return v == null ? '' : String(v);
+    if (row.kind === 'number' || row.kind === 'choice') return v == null ? '' : String(v);
     if (row.kind === 'places') return asList(v).map((p) => placeText(p as PlaceValue)).join(', ');
     return asList(v).join(', ');
   }
@@ -106,6 +128,7 @@ export class ControlsCardComponent {
   /** Current value as text, for display. */
   display(row: Row): string {
     const text = this.editText(row);
+    if (row.kind === 'choice') return row.choices?.find((c) => c.value === text)?.label ?? (text || '-');
     if (text) return text;
     return row.kind === 'places' ? 'nearest spawn' : row.allowEmpty ? 'none' : '-';
   }
@@ -117,6 +140,19 @@ export class ControlsCardComponent {
       getPath(file?.characters?.[this.name()], path) !== undefined ||
       getPath(file?.global, path) !== undefined
     );
+  }
+
+  /** Saved from the dashboard, but the bot is not using it yet. Returns the saved value as text. */
+  pending(row: Row): string | null {
+    const file = this.beats.settings();
+    const saved =
+      getPath(file?.characters?.[this.name()], row.path) ?? getPath(file?.global, row.path);
+    if (saved === undefined) return null;
+    const actual = this.effective()[row.path];
+    if (JSON.stringify(saved) === JSON.stringify(actual)) return null;
+    return row.kind === 'choice'
+      ? (row.choices?.find((c) => c.value === saved)?.label ?? String(saved))
+      : JSON.stringify(saved);
   }
 
   draft(row: Row): string {
@@ -143,7 +179,10 @@ export class ControlsCardComponent {
     const text = this.draft(row);
     let value: unknown;
 
-    if (row.kind === 'number') {
+    if (row.kind === 'choice') {
+      if (!text) return this.show('Pick one');
+      value = text;
+    } else if (row.kind === 'number') {
       const n = Number(text);
       if (!text.trim() || !Number.isFinite(n)) return this.show('Enter a number');
       value = n;

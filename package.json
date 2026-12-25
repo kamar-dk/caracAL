@@ -17,6 +17,7 @@
     "jsdom": "^24.0.0",
     "logrotate-stream": "^0.2.9",
     "node-fetch": "^3.3.2",
+    "pg": "^8.23.1",
     "pino": "^8.16.1",
     "pino-pretty": "^10.2.3",
     "pretty-ms": "^7.0.1",

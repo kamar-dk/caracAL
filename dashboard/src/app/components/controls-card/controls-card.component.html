@@ -17,8 +17,18 @@
                 @if (overridden(row.path)) {
                 <span class="badge">dashboard</span>
                 }
+                @if (pending(row); as saved) {
+                <span class="badge">saved: {{ saved }}, waiting for the character</span>
+                }
             </div>
             <div class="inputs">
+                @if (row.kind === 'choice') {
+                <select [ngModel]="draft(row)" (ngModelChange)="setDraft(row.path, $event)">
+                    @for (c of row.choices; track c.value) {
+                    <option [value]="c.value">{{ c.label }}</option>
+                    }
+                </select>
+                } @else {
                 @if (row.kind === 'monsters') {
                 <select #sel (change)="pick(row, sel.value); sel.value = ''">
                     <option value="">{{ row.allowEmpty ? 'Add a monster…' : 'Pick a monster…' }}</option>
@@ -31,6 +41,7 @@
                 <input type="number" [ngModel]="draft(row)" (ngModelChange)="setDraft(row.path, '' + ($event ?? ''))" />
                 } @else {
                 <input type="text" [ngModel]="draft(row)" (ngModelChange)="setDraft(row.path, $event)" />
+                }
                 }
                 <button (click)="apply(row)" [disabled]="!canSend()">Apply</button>
                 <button (click)="reset(row)" [disabled]="!canSend() || !overridden(row.path)">Reset</button>
