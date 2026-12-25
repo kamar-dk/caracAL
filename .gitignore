@@ -20,3 +20,6 @@
 /TYPECODE.out/*
 dashboard-bank.json
 dashboard-atlas.json
+data/
+dashboard-drops.json
+dashboard-settings.json
