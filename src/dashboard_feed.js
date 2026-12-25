@@ -1,6 +1,8 @@
 const fs = require("node:fs");
 const path = require("node:path");
+const crypto = require("node:crypto");
 const { Server } = require("socket.io");
+const settingsStore = require("./dashboard_settings.js");
 
 let io = null; // created in start(), only when the dashboard is enabled
 const latest = new Map();
@@ -9,6 +11,18 @@ const minimaps = new Map();
 let monsterData = null;
 let itemData = null; // item definitions + titles, sent by the first character that logs in
 let conditionData = null;
+
+// Commands from the dashboard are only accepted when this environment variable is set.
+// Start caracAL like:  $env:DASHBOARD_TOKEN = "a-long-random-string"; node main.js
+const COMMAND_TOKEN = process.env.DASHBOARD_TOKEN || "";
+const COMMANDS_PER_MINUTE = 30;
+
+function tokenMatches(given) {
+    if (!COMMAND_TOKEN || typeof given !== "string") return false;
+    const a = crypto.createHash("sha256").update(given).digest();
+    const b = crypto.createHash("sha256").update(COMMAND_TOKEN).digest();
+    return crypto.timingSafeEqual(a, b);
+}
 
 const BANK_FILE = path.join(__dirname, "..", "dashboard-bank.json");
 let bank = null;
@@ -172,9 +186,38 @@ function start(port = 1925, origin = "http://localhost:4200") {
         if (itemData) socket.emit("item_data", itemData);
         if (conditionData) socket.emit("condition_data", conditionData);
         socket.emit("drops", drops);
+        socket.emit("capabilities", { commands: !!COMMAND_TOKEN });
+        socket.emit("settings", settingsStore.load());
+
+        const sent = []; // timestamps of this connection's recent commands
+        socket.on("command", (cmd, reply) => {
+            const answer = typeof reply === "function" ? reply : () => { };
+
+            const now = Date.now();
+            while (sent.length && now - sent[0] > 60000) sent.shift();
+            if (sent.length >= COMMANDS_PER_MINUTE) return answer({ ok: false, error: "too many commands" });
+            sent.push(now);
+
+            if (!COMMAND_TOKEN) return answer({ ok: false, error: "commands are disabled (DASHBOARD_TOKEN is not set)" });
+            if (!cmd || !tokenMatches(cmd.token)) return answer({ ok: false, error: "wrong token" });
+            if (cmd.type !== "set" && cmd.type !== "unset") return answer({ ok: false, error: "unknown command" });
+
+            const result = settingsStore.applyChange(
+                { character: cmd.character, path: cmd.path, value: cmd.value, unset: cmd.type === "unset" },
+                { monsters: monsterData && monsterData.monsters, characters: [...latest.keys()] },
+            );
+            if (!result.ok) return answer(result);
+
+            console.log(`dashboard command: ${cmd.type} ${cmd.path} for ${cmd.character}`);
+            io.emit("settings", result.settings);
+            answer({ ok: true });
+        });
     });
     io.listen(port);
     setInterval(saveDrops, 10 * 1000).unref(); // unref: the timer alone won't keep the process alive
+
+    // Also catches changes made from the terminal command or by hand
+    fs.watchFile(settingsStore.FILE, { interval: 2000 }, () => io.emit("settings", settingsStore.load()));
 }
 
 function attach(char_name, char_block) {

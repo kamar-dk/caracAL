@@ -5,6 +5,7 @@ const {
   formatVisionSceneRow,
   normalizeOutgoingHit,
 } = require("./monitoring_scene.js");
+const dashboardSettings = require("./dashboard_settings.js");
 const { max, min, abs, round, floor } = Math;
 
 function loadAtlasHelpers() {
@@ -232,6 +233,7 @@ function humanize_int(num, digits) {
 }
 
 function register_stat_beat(game_context) {
+  dashboardSettings.register(game_context);
   function scqMapGData(propKey, props) {
     if (props === undefined) return;
 
@@ -765,6 +767,7 @@ function register_stat_beat(game_context) {
         : null;
 
       result.cooldowns = cooldownSummary();
+      result.settings = (game_context.caracAL.settings && game_context.caracAL.settings.values) || null;
 
       const STAT_KEYS = [
         "attack", "frequency", "range", "speed", "armor", "resistance",

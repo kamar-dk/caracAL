@@ -1,0 +1,23 @@
+.warn {
+    color: #f59e0b;
+    font-weight: 600;
+}
+
+.token mat-card-content {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px;
+}
+
+.token label input[type='password'] {
+    margin-left: 8px;
+    min-width: 240px;
+}
+
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 16px;
+    margin-top: 16px;
+}

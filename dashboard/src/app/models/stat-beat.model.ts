@@ -1,3 +1,5 @@
+import { SettingsValues } from './settings.model';
+
 /** Slim item as sent by the bot: slimItemInstance() */
 export interface ItemInstance {
   name: string;
@@ -206,4 +208,6 @@ export interface StatBeat {
   current_status?: string;
   mmapInfo?: { left?: string; middle?: string; right?: string }; // unverified shape
   mmap?: Minimap;
+
+  settings?: SettingsValues | null;
 }

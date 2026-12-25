@@ -1,0 +1,36 @@
+.card {
+    padding: 8px;
+}
+
+.setting {
+    margin: 12px 0;
+
+    .label small {
+        opacity: 0.6;
+    }
+
+    .now {
+        opacity: 0.7;
+        font-size: 0.85em;
+        margin: 2px 0 6px;
+    }
+
+    .inputs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+
+        input[type='text'] {
+            flex: 1 1 180px;
+        }
+
+        input[type='number'] {
+            width: 100px;
+        }
+    }
+}
+
+.status {
+    margin-top: 8px;
+    font-weight: 600;
+}

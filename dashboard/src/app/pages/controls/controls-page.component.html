@@ -1,0 +1,28 @@
+@if (!commands.enabled()) {
+<p class="warn">
+    Commands are disabled. Start caracAL with the DASHBOARD_TOKEN environment variable set.
+</p>
+}
+
+<mat-card appearance="outlined" class="token">
+    <mat-card-content>
+        <label>
+            Command token
+            <input type="password" autocomplete="off" [ngModel]="tokenText()" (ngModelChange)="tokenText.set($event)" />
+        </label>
+        <label class="remember">
+            <input type="checkbox" [ngModel]="remember()" (ngModelChange)="remember.set($event)" />
+            Remember on this device
+        </label>
+        <button (click)="saveToken()">Save</button>
+        @if (commands.token()) {
+        <small>Token set</small>
+        }
+    </mat-card-content>
+</mat-card>
+
+<div class="grid">
+    @for (c of characters(); track c.name) {
+    <app-controls-card [character]="c" />
+    }
+</div>

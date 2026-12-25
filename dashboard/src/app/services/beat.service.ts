@@ -8,6 +8,7 @@ import { Minimap } from '../models/minimap.model';
 import { MonsterData } from '../models/monster-data.model';
 import { ItemData } from '../models/item-data.model';
 import { DropsSnapshot } from '../models/drops.model';
+import { CommandResult, SettingsFile } from '../models/settings.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
@@ -18,6 +19,10 @@ export class BeatService {
   readonly monsterData = signal<MonsterData | null>(null);
   readonly itemData = signal<ItemData | null>(null);
   readonly drops = signal<DropsSnapshot | null>(null);
+
+  private readonly socket = io(`${location.protocol}//${location.hostname}:1925`);
+  readonly settings = signal<SettingsFile | null>(null);
+  readonly capabilities = signal<{ commands: boolean } | null>(null);
 
   readonly connected = signal(false);
 
@@ -36,7 +41,7 @@ export class BeatService {
   readonly conditionData = signal<Record<string, Record<string, unknown>> | null>(null);
 
   constructor() {
-    const socket = io(`${location.protocol}//${location.hostname}:1925`);
+    const socket = this.socket;
 
     socket.on('connect', () => this.connected.set(true));
     socket.on('disconnect', () => this.connected.set(false));
@@ -55,6 +60,9 @@ export class BeatService {
     socket.on('condition_data', (d: Record<string, Record<string, unknown>>) => this.conditionData.set(d));
     socket.on('drops', (d: DropsSnapshot) => this.drops.set(d));
 
+    socket.on('settings', (s: SettingsFile) => this.settings.set(s));
+    socket.on('capabilities', (c: { commands: boolean }) => this.capabilities.set(c));
+
     socket.on('gone', (name: string) => {
       this.beats.update((all) => {
         const { [name]: _removed, ...rest } = all;
@@ -65,5 +73,20 @@ export class BeatService {
         return rest;
       });
     });
+  }
+
+  sendCommand(cmd: {
+    type: 'set' | 'unset';
+    character: string;
+    path: string;
+    value?: unknown;
+    token: string;
+    }): Promise<CommandResult> {
+      return new Promise((resolve) => {
+        // needs socket.io-client 4.4 or newer for timeout()
+        this.socket.timeout(5000).emit('command', cmd, (err: Error | null, res: CommandResult) => {
+          resolve(err ? { ok: false, error: 'No answer from the feed' } : res);
+        });
+      });
   }
 }
