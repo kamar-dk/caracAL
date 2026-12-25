@@ -3,7 +3,8 @@
     <input type="search" placeholder="Filter monsters" [value]="filter()"
         (input)="filter.set($any($event.target).value)" />
     <label class="toggle">
-        <input type="checkbox" [checked]="showEvent()" (change)="setShowEvent($any($event.target).checked)" />
+        <input type="checkbox" [checked]="showEvent()"
+            (change)="setShowEvent($any($event.target).checked)" />
         Event items
     </label>
     <small>Counting since {{ snap.since | date: 'mediumDate' }}</small>
@@ -43,10 +44,10 @@
                         [attr.title]="i.auto ? 'Event item according to the game data' : i.event ? 'Event item (click to unmark)' : 'Mark as event item'">◆</button>
                     {{ i.label }}
                 </span>
-                <span class="chance">{{ i.chance }}</span>
                 <span class="one-in">
                     @if (i.oneIn) { 1 in {{ i.oneIn | number }} }
                 </span>
+                <span class="chance">{{ i.chance }}</span>
                 <span class="count">
                     ×{{ i.count | number }}@if (i.qty !== i.count) { ({{ i.qty | number }} pcs) }
                 </span>
