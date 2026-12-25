@@ -3,6 +3,7 @@ const path = require("node:path");
 const crypto = require("node:crypto");
 const { Server } = require("socket.io");
 const settingsStore = require("./dashboard_settings.js");
+const store = require("./dashboard_store.js");
 
 let io = null; // created in start(), only when the dashboard is enabled
 const latest = new Map();
@@ -103,6 +104,7 @@ function applyLoot(chestId, origin, items) {
         const entry = (bucket.items[key] ??= { count: 0, qty: 0 });
         entry.count += 1;
         entry.qty += item.q || 1;
+        store.recordItem(origin.mtype, origin.luck, item.name, item.p || "", item.q || 1);
     }
     touchDrops();
 }
@@ -111,6 +113,7 @@ function handleDropMessage(m) {
     if (m.type === "drop_kill") {
         if (!firstTime(seenKills, m.kid)) return;
         dropBucket(m.mtype, m.luck).kills += 1;
+        store.recordKill(m.mtype, m.luck);
         touchDrops();
     } else if (m.type === "drop_chest") {
         if (chestOrigin.has(m.chest)) return;
@@ -218,6 +221,15 @@ function start(port = 1925, origin = "http://localhost:4200") {
 
     // Also catches changes made from the terminal command or by hand
     fs.watchFile(settingsStore.FILE, { interval: 2000 }, () => io.emit("settings", settingsStore.load()));
+
+    // Drop stats: collect into local files and the database, and start from the database's totals
+    store.init();
+    store.loadTotals().then((totals) => {
+        if (!totals) return;
+        drops = totals;
+        console.log("dashboard drops: loaded the totals from the database");
+        touchDrops();
+    });
 }
 
 function attach(char_name, char_block) {
