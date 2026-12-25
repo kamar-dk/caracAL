@@ -38,9 +38,10 @@ function createPool() {
 
 let pool = null;
 
-// Deltas, one entry per day + monster + luck (+ item):
-//   { kind: "kill", day, monster, luck, kills }
-//   { kind: "item", day, monster, luck, item, p, count, qty }
+// Entries, one per key:
+//   { kind: "kill", day, monster, luck, kills }                         added up per day
+//   { kind: "item", day, monster, luck, item, p, count, qty }           added up per day
+//   { kind: "sample", t, name, gold, level, xp }                        one row each, never merged
 const pending = new Map(); // not written to disk yet
 const unsent = new Map(); // on disk, not in the database yet
 
@@ -50,15 +51,19 @@ let retryAt = 0;
 
 const today = () => new Date().toISOString().slice(0, 10); // UTC, the same on every machine
 
-function add(map, key, delta) {
+function add(map, key, entry) {
   const existing = map.get(key);
-  if (!existing) return map.set(key, { ...delta });
-  if (delta.kind === "kill") {
-    existing.kills += delta.kills;
-  } else {
-    existing.count += delta.count;
-    existing.qty += delta.qty;
+  if (!existing) {
+    map.set(key, { ...entry });
+    return;
   }
+  if (entry.kind === "kill") {
+    existing.kills += entry.kills;
+  } else if (entry.kind === "item") {
+    existing.count += entry.count;
+    existing.qty += entry.qty;
+  }
+  // samples have unique keys, a repeat is ignored
 }
 
 function recordKill(monster, luck) {
@@ -73,26 +78,40 @@ function recordItem(monster, luck, item, p, qty) {
   });
 }
 
-/** Moves pending deltas to the JSONL file and to the upload queue. */
+function recordSample(name, gold, level, xp) {
+  const t = new Date().toISOString();
+  add(pending, `sample|${name}|${t}`, {
+    kind: "sample", t, name,
+    gold: Math.round(gold),
+    level: Number.isFinite(level) ? level : null,
+    xp: Number.isFinite(xp) ? Math.round(xp) : null,
+  });
+}
+
+/** Moves pending entries to the JSONL files and to the upload queue. */
 function writePendingToDisk() {
   if (pending.size === 0) return;
   const now = new Date().toISOString();
-  const lines = [];
-  for (const [key, delta] of pending) {
-    lines.push(JSON.stringify({ t: now, ...delta }));
-    add(unsent, key, delta);
+  const lines = { drops: [], samples: [] };
+  for (const [key, entry] of pending) {
+    const file = entry.kind === "sample" ? "samples" : "drops";
+    lines[file].push(JSON.stringify({ t: now, ...entry })); // a sample keeps its own t
+    add(unsent, key, entry);
   }
   pending.clear();
   try {
     fs.mkdirSync(DATA_DIR, { recursive: true });
-    fs.appendFileSync(path.join(DATA_DIR, `drops-${today()}.jsonl`), lines.join("\n") + "\n");
+    for (const [file, list] of Object.entries(lines)) {
+      if (list.length === 0) continue;
+      fs.appendFileSync(path.join(DATA_DIR, `${file}-${today()}.jsonl`), list.join("\n") + "\n");
+    }
   } catch (e) {
     console.log("dashboard store: could not write the local file:", e.message);
   }
 }
 
 async function upload() {
-  if (!pool) return unsent.clear(); // no database: the local file is all there is
+  if (!pool) return unsent.clear(); // no database: the local files are all there is
   if (unsent.size === 0 || Date.now() < retryAt) return;
 
   const batch = [...unsent.entries()];
@@ -106,12 +125,18 @@ async function upload() {
            on conflict (day, monster, luck) do update set kills = drop_kills.kills + excluded.kills`,
           [d.day, d.monster, d.luck, d.kills],
         );
-      } else {
+      } else if (d.kind === "item") {
         await client.query(
           `insert into drop_items (day, monster, luck, item, p, count, qty) values ($1, $2, $3::numeric, $4, $5, $6, $7)
            on conflict (day, monster, luck, item, p) do update
            set count = drop_items.count + excluded.count, qty = drop_items.qty + excluded.qty`,
           [d.day, d.monster, d.luck, d.item, d.p, d.count, d.qty],
+        );
+      } else if (d.kind === "sample") {
+        await client.query(
+          `insert into character_samples (name, t, gold, level, xp) values ($1, $2, $3, $4, $5)
+           on conflict (name, t) do nothing`,
+          [d.name, d.t, d.gold, d.level, d.xp],
         );
       }
     }
@@ -180,11 +205,11 @@ function init() {
   pool = createPool();
   console.log(
     pool
-      ? "dashboard store: uploading drop stats to the database"
+      ? "dashboard store: uploading to the database"
       : "dashboard store: no database (set database.url in config.js), writing local files only",
   );
   setInterval(flush, FLUSH_MS).unref();
   process.on("exit", writePendingToDisk);
 }
 
-module.exports = { init, createPool, recordKill, recordItem, loadTotals };
+module.exports = { init, createPool, recordKill, recordItem, recordSample, loadTotals };

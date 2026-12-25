@@ -36,6 +36,14 @@ export class BeatService {
 
   readonly totalGold = computed(() => this.characterGold() + (this.bank()?.gold ?? 0));
 
+  /** Gold per hour for all characters together, or null until at least one has a rate. */
+  readonly totalGoldPerHour = computed(() => {
+    const rates = this.characters()
+      .map((c) => c.rates?.goldPerHour)
+      .filter((r): r is number => typeof r === 'number');
+    return rates.length === 0 ? null : rates.reduce((sum, r) => sum + r, 0);
+  });
+
   readonly minimaps = signal<Record<string, Minimap>>({});
 
   readonly conditionData = signal<Record<string, Record<string, unknown>> | null>(null);

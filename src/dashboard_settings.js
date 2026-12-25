@@ -51,18 +51,17 @@ const SCHEMA = {
   "heal.partyBelow": NUMBER(0, 1),
   // characters that farm with autoCombat directly
   "combat.monsters": LIST(MONSTER, 1, 5), // priority order, the last one is the farm spot
-  "combat.places": LIST(PLACE, 1, 10), // positions to rotate between
+  "combat.places": LIST(PLACE, 0, 10), // positions to rotate between, none = nearest spawn
   "combat.switchMinutes": NUMBER(1, 240),
   "combat.minXp": NUMBER(0, 1e9),
   // characters that run huntLoop
   "hunt.maxMonsterAttack": NUMBER(0, 100000),
   "hunt.skipMonsters": LIST(MONSTER, 0, 20),
   "hunt.fallbackMonsters": LIST(MONSTER, 1, 5),
-  "hunt.fallbackPlaces": LIST(PLACE, 1, 10),
+  "hunt.fallbackPlaces": LIST(PLACE, 0, 10), // none = nearest spawn
   "hunt.switchMinutes": NUMBER(1, 240),
   "hunt.minXp": NUMBER(0, 1e9),
 };
-
 // ---- File access --------------------------------------------------------------
 
 function load() {

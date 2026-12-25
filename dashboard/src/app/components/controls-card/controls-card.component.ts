@@ -30,13 +30,13 @@ const ROWS: Row[] = [
   { path: 'heal.selfBelow', label: 'Heal itself below (share of max HP)', hint: '0.5 = half, 0 = never', kind: 'number' },
   { path: 'heal.partyBelow', label: 'Heal party members below (share of max HP)', hint: '0 = never', kind: 'number' },
   { path: 'combat.monsters', label: 'Monsters', hint: 'rare first, farm spot last', kind: 'monsters' },
-  { path: 'combat.places', label: 'Places', hint: 'map, or map:x:y, comma separated', kind: 'places' },
+  { path: 'combat.places', label: 'Places', hint: 'map, or map:x:y, comma separated. Empty = nearest spawn', kind: 'places', allowEmpty: true },
   { path: 'combat.switchMinutes', label: 'Minutes at each place', kind: 'number' },
   { path: 'combat.minXp', label: 'Minimum XP per monster', kind: 'number' },
   { path: 'hunt.maxMonsterAttack', label: 'Skip hunts stronger than (attack)', kind: 'number' },
   { path: 'hunt.skipMonsters', label: 'Always skip these hunts', hint: 'monster ids, comma separated', kind: 'monsters', allowEmpty: true },
   { path: 'hunt.fallbackMonsters', label: 'Farm when a hunt is skipped', hint: 'rare first, farm spot last', kind: 'monsters' },
-  { path: 'hunt.fallbackPlaces', label: 'Fallback places', hint: 'map, or map:x:y, comma separated', kind: 'places' },
+  { path: 'hunt.fallbackPlaces', label: 'Fallback places', hint: 'map, or map:x:y, comma separated. Empty = nearest spawn', kind: 'places', allowEmpty: true },
   { path: 'hunt.switchMinutes', label: 'Fallback: minutes at each place', kind: 'number' },
   { path: 'hunt.minXp', label: 'Fallback: minimum XP per monster', kind: 'number' },
 ];
@@ -188,7 +188,7 @@ export class ControlsCardComponent {
       value = n;
     } else if (row.kind === 'places') {
       const list = parsePlaces(text);
-      if (list.length === 0) return this.show('Enter at least one place');
+      if (list.length === 0 && !row.allowEmpty) return this.show('Enter at least one place');
       value = list;
     } else {
       const list = splitList(text);

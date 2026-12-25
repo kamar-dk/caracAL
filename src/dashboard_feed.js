@@ -177,6 +177,19 @@ function createRateTracker() {
     };
 }
 
+const SAMPLE_MS = 5 * 60 * 1000;
+
+// Every few minutes: write down each connected character's gold, level and xp
+function startSampling() {
+    const sample = () => {
+        for (const [name, beat] of latest) {
+            if (typeof beat.gold === "number") store.recordSample(name, beat.gold, beat.level, beat.xp);
+        }
+    };
+    setTimeout(sample, 30 * 1000).unref(); // the first one soon after the characters are up
+    setInterval(sample, SAMPLE_MS).unref();
+}
+
 function start(port = 1925, origin = "http://localhost:4200") {
     io = new Server({ cors: { origin } }); // origin can also be an array of allowed origins
     io.on("connection", (socket) => {
@@ -230,6 +243,7 @@ function start(port = 1925, origin = "http://localhost:4200") {
         console.log("dashboard drops: loaded the totals from the database");
         touchDrops();
     });
+    startSampling();
 }
 
 function attach(char_name, char_block) {
