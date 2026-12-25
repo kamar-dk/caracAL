@@ -14,9 +14,12 @@ export interface SettingsValues {
     minXp?: number;
   };
   hunt?: {
-    fallbackMonster?: string;
-    fallbackPlace?: PlaceValue | null;
+    maxMonsterAttack?: number;
     skipMonsters?: string[];
+    fallbackMonsters?: string[];
+    fallbackPlaces?: PlaceValue[];
+    switchMinutes?: number;
+    minXp?: number;
   };
 }
 

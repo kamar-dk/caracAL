@@ -768,6 +768,7 @@ function register_stat_beat(game_context) {
 
       result.cooldowns = cooldownSummary();
       result.settings = (game_context.caracAL.settings && game_context.caracAL.settings.values) || null;
+      result.effective = game_context.caracAL.effective || null;
 
       const STAT_KEYS = [
         "attack", "frequency", "range", "speed", "armor", "resistance",

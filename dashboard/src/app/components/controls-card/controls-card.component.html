@@ -4,54 +4,41 @@
     </mat-card-header>
 
     <mat-card-content>
+        @for (row of rows(); track row.path) {
         <div class="setting">
-            <div class="label">Monsters <small>(rare first, farm spot last)</small></div>
-            <div class="now">Now: {{ currentMonsters() || 'script default' }}</div>
+            <div class="label">
+                {{ row.label }}
+                @if (row.hint) {
+                <small>({{ row.hint }})</small>
+                }
+            </div>
+            <div class="now">
+                Now: {{ display(row) }}
+                @if (overridden(row.path)) {
+                <span class="badge">dashboard</span>
+                }
+            </div>
             <div class="inputs">
-                <select (change)="pickMonster($any($event.target).value)">
-                    <option value="">Pick a monster…</option>
+                @if (row.kind === 'monsters') {
+                <select #sel (change)="pick(row, sel.value); sel.value = ''">
+                    <option value="">{{ row.allowEmpty ? 'Add a monster…' : 'Pick a monster…' }}</option>
                     @for (m of monsterOptions(); track m.id) {
                     <option [value]="m.id">{{ m.name }} ({{ m.id }})</option>
                     }
                 </select>
-                <input type="text" placeholder="goo or goo, bee" [ngModel]="monstersText()"
-                    (ngModelChange)="monstersText.set($event)" />
-                <button (click)="applyMonsters()" [disabled]="!canSend()">Apply</button>
-                <button (click)="reset('combat.monsters')" [disabled]="!canSend()">Reset</button>
+                }
+                @if (row.kind === 'number') {
+                <input type="number" [ngModel]="draft(row)" (ngModelChange)="setDraft(row.path, '' + ($event ?? ''))" />
+                } @else {
+                <input type="text" [ngModel]="draft(row)" (ngModelChange)="setDraft(row.path, $event)" />
+                }
+                <button (click)="apply(row)" [disabled]="!canSend()">Apply</button>
+                <button (click)="reset(row)" [disabled]="!canSend() || !overridden(row.path)">Reset</button>
             </div>
         </div>
-
-        <div class="setting">
-            <div class="label">Places <small>(map, or map:x:y, comma separated)</small></div>
-            <div class="now">Now: {{ currentPlaces() || 'script default' }}</div>
-            <div class="inputs">
-                <input type="text" placeholder="halloween:241:-1190, main" [ngModel]="placesText()"
-                    (ngModelChange)="placesText.set($event)" />
-                <button (click)="applyPlaces()" [disabled]="!canSend()">Apply</button>
-                <button (click)="reset('combat.places')" [disabled]="!canSend()">Reset</button>
-            </div>
-        </div>
-
-        <div class="setting">
-            <div class="label">Minutes at each place</div>
-            <div class="now">Now: {{ combat()?.switchMinutes ?? 'script default' }}</div>
-            <div class="inputs">
-                <input type="number" [ngModel]="switchText()" (ngModelChange)="switchText.set($event)" />
-                <button (click)="applyNumber('combat.switchMinutes', switchText())"
-                    [disabled]="!canSend()">Apply</button>
-                <button (click)="reset('combat.switchMinutes')" [disabled]="!canSend()">Reset</button>
-            </div>
-        </div>
-
-        <div class="setting">
-            <div class="label">Minimum XP per monster</div>
-            <div class="now">Now: {{ combat()?.minXp ?? 'script default' }}</div>
-            <div class="inputs">
-                <input type="number" [ngModel]="minXpText()" (ngModelChange)="minXpText.set($event)" />
-                <button (click)="applyNumber('combat.minXp', minXpText())" [disabled]="!canSend()">Apply</button>
-                <button (click)="reset('combat.minXp')" [disabled]="!canSend()">Reset</button>
-            </div>
-        </div>
+        } @empty {
+        <p class="none">No adjustable settings reported by this character yet.</p>
+        }
 
         @if (status()) {
         <div class="status">{{ status() }}</div>

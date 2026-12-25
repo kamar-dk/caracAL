@@ -210,4 +210,5 @@ export interface StatBeat {
   mmap?: Minimap;
 
   settings?: SettingsValues | null;
+  effective?: Record<string, unknown> | null;
 }

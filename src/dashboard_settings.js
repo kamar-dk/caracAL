@@ -27,8 +27,6 @@ const PLACE = (v) => {
 const NUMBER = (min, max) => (v) =>
   Number.isFinite(v) && v >= min && v <= max ? null : `must be a number from ${min} to ${max}`;
 
-const nullable = (check) => (v, ctx) => (v === null ? null : check(v, ctx));
-
 const LIST = (item, min, max) => {
   const check = (v, ctx) => {
     if (!Array.isArray(v) || v.length < min || v.length > max) return `needs ${min}-${max} entries`;
@@ -43,14 +41,18 @@ const LIST = (item, min, max) => {
 };
 
 const SCHEMA = {
+  // characters that farm with autoCombat directly
   "combat.monsters": LIST(MONSTER, 1, 5), // priority order, the last one is the farm spot
   "combat.places": LIST(PLACE, 1, 10), // positions to rotate between
   "combat.switchMinutes": NUMBER(1, 240),
   "combat.minXp": NUMBER(0, 1e9),
-  // adjusted when hunt.js is wired in:
-  "hunt.fallbackMonster": MONSTER,
-  "hunt.fallbackPlace": nullable(PLACE),
+  // characters that run huntLoop
+  "hunt.maxMonsterAttack": NUMBER(0, 100000),
   "hunt.skipMonsters": LIST(MONSTER, 0, 20),
+  "hunt.fallbackMonsters": LIST(MONSTER, 1, 5),
+  "hunt.fallbackPlaces": LIST(PLACE, 1, 10),
+  "hunt.switchMinutes": NUMBER(1, 240),
+  "hunt.minXp": NUMBER(0, 1e9),
 };
 
 // ---- File access --------------------------------------------------------------

@@ -6,20 +6,56 @@ import { CommandService } from '../../services/command.service';
 import { StatBeat } from '../../models/stat-beat.model';
 import { CommandResult, PlaceValue } from '../../models/settings.model';
 
+type Kind = 'monsters' | 'places' | 'number';
+
+interface Row {
+  path: string;
+  label: string;
+  hint?: string;
+  kind: Kind;
+  allowEmpty?: boolean;
+}
+
+const ROWS: Row[] = [
+  { path: 'combat.monsters', label: 'Monsters', hint: 'rare first, farm spot last', kind: 'monsters' },
+  { path: 'combat.places', label: 'Places', hint: 'map, or map:x:y, comma separated', kind: 'places' },
+  { path: 'combat.switchMinutes', label: 'Minutes at each place', kind: 'number' },
+  { path: 'combat.minXp', label: 'Minimum XP per monster', kind: 'number' },
+  { path: 'hunt.maxMonsterAttack', label: 'Skip hunts stronger than (attack)', kind: 'number' },
+  { path: 'hunt.skipMonsters', label: 'Always skip these hunts', hint: 'monster ids, comma separated', kind: 'monsters', allowEmpty: true },
+  { path: 'hunt.fallbackMonsters', label: 'Farm when a hunt is skipped', hint: 'rare first, farm spot last', kind: 'monsters' },
+  { path: 'hunt.fallbackPlaces', label: 'Fallback places', hint: 'map, or map:x:y, comma separated', kind: 'places' },
+  { path: 'hunt.switchMinutes', label: 'Fallback: minutes at each place', kind: 'number' },
+  { path: 'hunt.minXp', label: 'Fallback: minimum XP per monster', kind: 'number' },
+];
+
 function placeText(p: PlaceValue): string {
   return typeof p === 'string' ? p : `${p.map}:${p.x}:${p.y}`;
 }
 
 /** "halloween:241:-1190, main" -> [{ map, x, y }, "main"] */
 function parsePlaces(text: string): PlaceValue[] {
-  return text
-    .split(',')
-    .map((s) => s.trim())
-    .filter(Boolean)
-    .map((s) => {
-      const m = /^([A-Za-z0-9_]+):(-?\d+(?:\.\d+)?):(-?\d+(?:\.\d+)?)$/.exec(s);
-      return m ? { map: m[1], x: Number(m[2]), y: Number(m[3]) } : s;
-    });
+  return splitList(text).map((s) => {
+    const m = /^([A-Za-z0-9_]+):(-?\d+(?:\.\d+)?):(-?\d+(?:\.\d+)?)$/.exec(s);
+    return m ? { map: m[1], x: Number(m[2]), y: Number(m[3]) } : s;
+  });
+}
+
+function splitList(text: string): string[] {
+  return text.split(',').map((s) => s.trim()).filter(Boolean);
+}
+
+function asList(v: unknown): unknown[] {
+  return Array.isArray(v) ? v : v == null ? [] : [v];
+}
+
+function getPath(obj: unknown, path: string): unknown {
+  let cur: unknown = obj;
+  for (const key of path.split('.')) {
+    if (cur === null || typeof cur !== 'object') return undefined;
+    cur = (cur as Record<string, unknown>)[key];
+  }
+  return cur;
 }
 
 @Component({
@@ -35,10 +71,15 @@ export class ControlsCardComponent {
   private readonly commands = inject(CommandService);
 
   readonly name = computed(() => this.character().name);
-  readonly combat = computed(() => this.character().settings?.combat);
   readonly canSend = computed(() => this.commands.enabled() && !!this.commands.token());
 
-  /** Monsters that have a known spawn, for the dropdown. */
+  /** What the bot is using right now, script defaults included. */
+  private readonly effective = computed(() => this.character().effective ?? {});
+
+  /** Only the settings this character's scripts actually read. */
+  readonly rows = computed(() => ROWS.filter((r) => r.path in this.effective()));
+
+  /** Monsters that have a known spawn, for the dropdowns. */
   readonly monsterOptions = computed(() => {
     const data = this.beats.monsterData();
     if (!data) return [];
@@ -50,44 +91,87 @@ export class ControlsCardComponent {
       .sort((a, b) => a.name.localeCompare(b.name));
   });
 
-  readonly currentMonsters = computed(() => this.combat()?.monsters?.join(', ') ?? '');
-  readonly currentPlaces = computed(() => (this.combat()?.places ?? []).map(placeText).join(', '));
-
-  readonly monstersText = signal('');
-  readonly placesText = signal('');
-  readonly switchText = signal('');
-  readonly minXpText = signal('');
+  readonly drafts = signal<Record<string, string>>({});
   readonly status = signal('');
   private statusTimer: ReturnType<typeof setTimeout> | undefined;
 
-  pickMonster(id: string) {
-    if (id) this.monstersText.set(id);
+  /** Current value as text, for editing. */
+  private editText(row: Row): string {
+    const v = this.effective()[row.path];
+    if (row.kind === 'number') return v == null ? '' : String(v);
+    if (row.kind === 'places') return asList(v).map((p) => placeText(p as PlaceValue)).join(', ');
+    return asList(v).join(', ');
   }
 
-  applyMonsters() {
-    const list = this.monstersText().split(',').map((s) => s.trim()).filter(Boolean);
-    if (list.length === 0) return this.show('Enter at least one monster');
-    this.run(this.commands.set(this.name(), 'combat.monsters', list));
+  /** Current value as text, for display. */
+  display(row: Row): string {
+    const text = this.editText(row);
+    if (text) return text;
+    return row.kind === 'places' ? 'nearest spawn' : row.allowEmpty ? 'none' : '-';
   }
 
-  applyPlaces() {
-    const list = parsePlaces(this.placesText());
-    if (list.length === 0) return this.show('Enter at least one place');
-    this.run(this.commands.set(this.name(), 'combat.places', list));
+  /** True if the dashboard has changed this setting for this character (or for all). */
+  overridden(path: string): boolean {
+    const file = this.beats.settings();
+    return (
+      getPath(file?.characters?.[this.name()], path) !== undefined ||
+      getPath(file?.global, path) !== undefined
+    );
   }
 
-  applyNumber(path: string, text: string) {
-    const n = Number(text);
-    if (!text.trim() || !Number.isFinite(n)) return this.show('Enter a number');
-    this.run(this.commands.set(this.name(), path, n));
+  draft(row: Row): string {
+    return this.drafts()[row.path] ?? this.editText(row);
   }
 
-  reset(path: string) {
-    this.run(this.commands.unset(this.name(), path));
+  setDraft(path: string, text: string) {
+    this.drafts.update((d) => ({ ...d, [path]: text }));
   }
 
-  private async run(request: Promise<CommandResult>) {
+  /** From the dropdown: replaces the list, or adds to it for the skip list. */
+  pick(row: Row, id: string) {
+    if (!id) return;
+    if (row.allowEmpty) {
+      const current = splitList(this.draft(row));
+      if (!current.includes(id)) current.push(id);
+      this.setDraft(row.path, current.join(', '));
+    } else {
+      this.setDraft(row.path, id);
+    }
+  }
+
+  apply(row: Row) {
+    const text = this.draft(row);
+    let value: unknown;
+
+    if (row.kind === 'number') {
+      const n = Number(text);
+      if (!text.trim() || !Number.isFinite(n)) return this.show('Enter a number');
+      value = n;
+    } else if (row.kind === 'places') {
+      const list = parsePlaces(text);
+      if (list.length === 0) return this.show('Enter at least one place');
+      value = list;
+    } else {
+      const list = splitList(text);
+      if (list.length === 0 && !row.allowEmpty) return this.show('Enter at least one monster');
+      value = list;
+    }
+    this.run(this.commands.set(this.name(), row.path, value), row.path);
+  }
+
+  reset(row: Row) {
+    this.run(this.commands.unset(this.name(), row.path), row.path);
+  }
+
+  private async run(request: Promise<CommandResult>, path: string) {
     const result = await request;
+    if (result.ok) {
+      // let the input follow the bot's real value again
+      this.drafts.update((d) => {
+        const { [path]: _gone, ...rest } = d;
+        return rest;
+      });
+    }
     this.show(result.ok ? 'Saved' : (result.error ?? 'Failed'));
   }
 
