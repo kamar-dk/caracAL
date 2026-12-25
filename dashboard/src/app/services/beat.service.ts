@@ -7,6 +7,7 @@ import { AchievementsSnapshot } from '../models/achievements.model';
 import { Minimap } from '../models/minimap.model';
 import { MonsterData } from '../models/monster-data.model';
 import { ItemData } from '../models/item-data.model';
+import { DropsSnapshot } from '../models/drops.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
@@ -16,6 +17,7 @@ export class BeatService {
   readonly achievements = signal<AchievementsSnapshot | null>(null);
   readonly monsterData = signal<MonsterData | null>(null);
   readonly itemData = signal<ItemData | null>(null);
+  readonly drops = signal<DropsSnapshot | null>(null);
 
   readonly connected = signal(false);
 
@@ -34,7 +36,7 @@ export class BeatService {
   readonly conditionData = signal<Record<string, Record<string, unknown>> | null>(null);
 
   constructor() {
-    const socket = io('http://localhost:1925');
+    const socket = io(`${location.protocol}//${location.hostname}:1925`);
 
     socket.on('connect', () => this.connected.set(true));
     socket.on('disconnect', () => this.connected.set(false));
@@ -51,6 +53,7 @@ export class BeatService {
     socket.on('monster_data', (d: MonsterData) => this.monsterData.set(d));
     socket.on('item_data', (d: ItemData) => this.itemData.set(d));
     socket.on('condition_data', (d: Record<string, Record<string, unknown>>) => this.conditionData.set(d));
+    socket.on('drops', (d: DropsSnapshot) => this.drops.set(d));
 
     socket.on('gone', (name: string) => {
       this.beats.update((all) => {

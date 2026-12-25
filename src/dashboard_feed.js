@@ -22,6 +22,105 @@ try {
     atlas = JSON.parse(fs.readFileSync(ATLAS_FILE, "utf8"));
 } catch (_) { }
 
+// Drop statistics. Shape:
+// { version, since, monsters: { mtype: { luck: { "1.00": { kills, items: { name: { count, qty } } } } } } }
+// Drop chance of an item = count / kills, within one luck bucket.
+const DROPS_FILE = path.join(__dirname, "..", "dashboard-drops.json");
+let drops = { version: 1, since: new Date().toISOString(), monsters: {} };
+try {
+    const loaded = JSON.parse(fs.readFileSync(DROPS_FILE, "utf8"));
+    if (loaded && loaded.monsters) drops = loaded;
+} catch (_) { }
+
+let dropsDirty = false;
+let dropsEmitTimer = null;
+
+// Several characters can see the same kill or chest, so remember what is already counted
+const seenKills = new Map();
+const countedChests = new Map();
+const chestOrigin = new Map(); // chest id -> { mtype, luck }
+const pendingLoot = new Map(); // chest id -> items, waiting for the chest to be linked to a monster
+
+/** true the first time a key is seen; the oldest keys are forgotten after a while */
+function firstTime(seen, key, limit = 5000) {
+    if (seen.has(key)) return false;
+    seen.set(key, Date.now());
+    if (seen.size > limit) seen.delete(seen.keys().next().value);
+    return true;
+}
+
+function dropBucket(mtype, luck) {
+    const monster = (drops.monsters[mtype] ??= { luck: {} });
+    return (monster.luck[luck] ??= { kills: 0, items: {} });
+}
+
+function touchDrops() {
+    dropsDirty = true;
+    if (io && !dropsEmitTimer) {
+        dropsEmitTimer = setTimeout(() => {
+            dropsEmitTimer = null;
+            io.emit("drops", drops);
+        }, 5000);
+    }
+}
+
+function saveDrops() {
+    if (!dropsDirty) return;
+    dropsDirty = false;
+    // write to a temp file first, so a crash mid-write can't leave a broken file
+    const tmp = DROPS_FILE + ".tmp";
+    fs.writeFile(tmp, JSON.stringify(drops), (err) => {
+        if (!err) fs.rename(tmp, DROPS_FILE, () => { });
+    });
+}
+
+process.on("exit", () => {
+    if (!dropsDirty) return;
+    try {
+        fs.writeFileSync(DROPS_FILE, JSON.stringify(drops));
+    } catch (_) { }
+});
+
+function applyLoot(chestId, origin, items) {
+    if (!firstTime(countedChests, chestId)) return;
+    const bucket = dropBucket(origin.mtype, origin.luck);
+    for (const item of items) {
+        const key = item.p ? `${item.name}:${item.p}` : item.name; // shiny/glitched etc. counted separately
+        const entry = (bucket.items[key] ??= { count: 0, qty: 0 });
+        entry.count += 1;
+        entry.qty += item.q || 1;
+    }
+    touchDrops();
+}
+
+function handleDropMessage(m) {
+    if (m.type === "drop_kill") {
+        if (!firstTime(seenKills, m.kid)) return;
+        dropBucket(m.mtype, m.luck).kills += 1;
+        touchDrops();
+    } else if (m.type === "drop_chest") {
+        if (chestOrigin.has(m.chest)) return;
+        const origin = { mtype: m.mtype, luck: m.luck };
+        firstTime(chestOrigin, m.chest); // keeps the map size bounded
+        chestOrigin.set(m.chest, origin);
+        const waiting = pendingLoot.get(m.chest);
+        if (waiting) {
+            pendingLoot.delete(m.chest);
+            applyLoot(m.chest, origin, waiting);
+        }
+    } else if (m.type === "drop_loot") {
+        if (countedChests.has(m.chest)) return;
+        const origin = chestOrigin.get(m.chest);
+        if (origin && origin.mtype) {
+            applyLoot(m.chest, origin, m.items);
+        } else {
+            // opened before we knew which monster it came from; wait for the link
+            pendingLoot.set(m.chest, m.items);
+            if (pendingLoot.size > 200) pendingLoot.delete(pendingLoot.keys().next().value);
+        }
+    }
+}
+
 const RATE_WINDOW_MS = 10 * 60 * 1000; // how far back the averages look
 const MIN_SPAN_MS = 30 * 1000;         // show nothing until we have this much history
 
@@ -72,8 +171,10 @@ function start(port = 1925, origin = "http://localhost:4200") {
         if (monsterData) socket.emit("monster_data", monsterData);
         if (itemData) socket.emit("item_data", itemData);
         if (conditionData) socket.emit("condition_data", conditionData);
+        socket.emit("drops", drops);
     });
     io.listen(port);
+    setInterval(saveDrops, 10 * 1000).unref(); // unref: the timer alone won't keep the process alive
 }
 
 function attach(char_name, char_block) {
@@ -119,6 +220,10 @@ function attach(char_name, char_block) {
                 conditionData = m.conditions;
                 io.emit("condition_data", conditionData);
             }
+            return;
+        }
+        if (m.type === "drop_kill" || m.type === "drop_chest" || m.type === "drop_loot") {
+            handleDropMessage(m);
             return;
         }
 

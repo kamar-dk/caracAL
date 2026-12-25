@@ -1,0 +1,55 @@
+@if (drops(); as snap) {
+<div class="toolbar">
+    <input type="search" placeholder="Filter monsters" [value]="filter()"
+        (input)="filter.set($any($event.target).value)" />
+    <small>Counting since {{ snap.since | date: 'mediumDate' }}</small>
+</div>
+
+<div class="picker">
+    <button [class.active]="!activeLuck()" (click)="luck.set('')">All luck levels</button>
+    @for (l of luckKeys(); track l) {
+    <button [class.active]="activeLuck() === l" (click)="luck.set(l)">×{{ l }}</button>
+    }
+</div>
+
+@if (rows().length === 0) {
+<p class="empty">No drop data yet. Kill some monsters and open their chests.</p>
+} @else {
+<div class="grid">
+    @for (r of rows(); track r.mtype) {
+    <mat-card appearance="outlined" class="monster">
+        <div class="head">
+            <app-monster-picture [picture]="r.picture" [size]="64" />
+            <div>
+                <div class="title">{{ r.name }}</div>
+                <div class="sub">{{ r.mtype }}</div>
+                <div class="sub">Kills {{ r.kills | number }}</div>
+                @if (r.thin) {
+                <div class="sub thin">Few kills, treat the chances as rough</div>
+                }
+            </div>
+        </div>
+
+        <div class="items">
+            @for (i of r.items; track i.key) {
+            <div class="item">
+                <span class="label">{{ i.label }}</span>
+                <span class="chance">{{ i.chance }}</span>
+                <span class="one-in">
+                    @if (i.oneIn) { 1 in {{ i.oneIn | number }} }
+                </span>
+                <span class="count">
+                    ×{{ i.count | number }}@if (i.qty !== i.count) { ({{ i.qty | number }} pcs) }
+                </span>
+            </div>
+            } @empty {
+            <div class="none">No drops recorded yet</div>
+            }
+        </div>
+    </mat-card>
+    }
+</div>
+}
+} @else {
+<p class="empty">Waiting for drop data from the feed.</p>
+}

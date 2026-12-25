@@ -339,16 +339,96 @@ function register_stat_beat(game_context) {
   /** Self trail in world coords for BWI minimap T layer. */
   let mmapTrailWorld = [];
 
+    /** Drop tracking: monsters we hit, kills we made, chests waiting for a kill to belong to. */
+  const lastHit = new Map();
+  let recentKills = [];
+  let recentChests = [];
+  const DROP_DEBUG = false; // true = log the raw death/drop/loot events, to check the field names
+
   function pushPersonalHit(tid, dmg) {
     hitLog.push({ t: Date.now(), dmg, id: String(tid) });
     if (hitLog.length > 200) hitLog = hitLog.slice(-120);
   }
 
-  function onOutgoingHit(data) {
+    function onOutgoingHit(data) {
     const char = game_context.character;
     const norm = normalizeOutgoingHit(data, char && char.name, char && char.id);
     if (!norm) return;
     pushPersonalHit(norm.tid, norm.damage);
+    rememberHit(String(norm.tid));
+  }
+
+  function rememberHit(id) {
+    const ent = game_context.entities[id];
+    if (!ent || !ent.mtype) return; // players and unknown entities don't count
+    lastHit.set(id, {
+      t: Date.now(),
+      mtype: ent.mtype,
+      map: ent.map ?? game_context.character.map,
+      x: ent.real_x ?? ent.x,
+      y: ent.real_y ?? ent.y,
+    });
+    if (lastHit.size > 200) {
+      const cutoff = Date.now() - 60_000;
+      for (const [k, v] of lastHit) if (v.t < cutoff) lastHit.delete(k);
+    }
+  }
+
+  function onMonsterDeath(data) {
+    if (DROP_DEBUG) console.log("[drops] death", JSON.stringify(data));
+    if (!data || data.id == null) return;
+    const id = String(data.id);
+    const hit = lastHit.get(id);
+    lastHit.delete(id);
+    if (!hit || Date.now() - hit.t > 5000) return; // not a kill of ours
+
+    const ent = game_context.entities[id];
+    const kill = {
+      id,
+      mtype: hit.mtype,
+      map: hit.map,
+      t: Date.now(),
+      x: ent?.real_x ?? hit.x,
+      y: ent?.real_y ?? hit.y,
+      luck: Number(game_context.character.luckm || 1).toFixed(2),
+    };
+    recentKills.push(kill);
+    process.send({ type: "drop_kill", kid: kill.id, mtype: kill.mtype, luck: kill.luck });
+    matchChests();
+  }
+
+  function onChestDrop(chest) {
+    if (DROP_DEBUG) console.log("[drops] drop", JSON.stringify(chest));
+    if (!chest || chest.id == null) return;
+    recentChests.push({ id: String(chest.id), x: chest.x, y: chest.y, map: chest.map, t: Date.now() });
+    matchChests();
+  }
+
+  const CHEST_MATCH_MS = 10_000;
+  const CHEST_MATCH_DIST = 120;
+
+  /** A chest appears where the monster died. Works in either order (kill first or chest first). */
+  function matchChests() {
+    const now = Date.now();
+    recentKills = recentKills.filter((k) => now - k.t < CHEST_MATCH_MS);
+    recentChests = recentChests.filter((c) => now - c.t < CHEST_MATCH_MS);
+
+    for (const chest of recentChests.slice()) {
+      let best = null;
+      let bestD = Infinity;
+      for (const kill of recentKills) {
+        if (chest.map && kill.map && chest.map !== kill.map) continue;
+        const d = Math.hypot((chest.x ?? 0) - (kill.x ?? 0), (chest.y ?? 0) - (kill.y ?? 0));
+        if (d < bestD) {
+          best = kill;
+          bestD = d;
+        }
+      }
+      if (best && bestD <= CHEST_MATCH_DIST) {
+        process.send({ type: "drop_chest", chest: chest.id, mtype: best.mtype, luck: best.luck });
+        recentChests.splice(recentChests.indexOf(chest), 1);
+      }
+    }
   }
 
   // character.on("hit") is *incoming* damage — never fills "you" DPS.
@@ -360,12 +440,22 @@ function register_stat_beat(game_context) {
     game_context.socket ||
     (game_context.parent && game_context.parent.socket) ||
     null;
-  if (hitSocket && typeof hitSocket.on === "function") {
+    if (hitSocket && typeof hitSocket.on === "function") {
     hitSocket.on("hit", onOutgoingHit);
+    hitSocket.on("death", onMonsterDeath);
+    hitSocket.on("drop", onChestDrop);
   }
 
   game_context.character.on("loot", function (data) {
     if (!data.items) return;
+    if (DROP_DEBUG) console.log("[drops] loot", JSON.stringify(data));
+    if (data.id != null && data.items.length > 0) {
+      process.send({
+        type: "drop_loot",
+        chest: String(data.id),
+        items: data.items.map((i) => ({ name: i.name, q: i.q ?? 1, p: i.p })),
+      });
+    }
     const itemsByKey = {};
     for (const itemInfo of data.items) {
       if (itemInfo.looter === game_context.character.name) {

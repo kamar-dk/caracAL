@@ -21,6 +21,7 @@ export class AppComponent {
     { path: '/bank', label: 'Bank', icon: 'account_balance' },
     { path: '/hub', label: 'Hub', icon: 'assistant_on_hub' },
     { path: '/achievements', label: 'Achievements', icon: 'emoji_events' },
-    { path: '/farm', label: "Farm Calculator", icon: 'agriculture' }
+    { path: '/farm', label: "Farm Calculator", icon: 'agriculture' },
+    { path: '/drops', label: "Drop Chance", icon: "casino" },
   ];
 }
