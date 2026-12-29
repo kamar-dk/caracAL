@@ -103,7 +103,7 @@
       <div class="row clickable" tabindex="0" title="Show loot" (click)="openLoot()" (keydown.enter)="openLoot()">
         <span class="label">Loot</span>
         <div class="bar loot">
-          <span>{{ beat().loot?.length ?? 0 }} drops</span>
+          <span>{{ beat().loot.length}} drops</span>
         </div>
         <span class="percent">&nbsp;</span>
       </div>

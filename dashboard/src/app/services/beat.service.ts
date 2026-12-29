@@ -9,6 +9,7 @@ import { MonsterData } from '../models/monster-data.model';
 import { ItemData } from '../models/item-data.model';
 import { DropsSnapshot } from '../models/drops.model';
 import { CommandResult, SettingsFile } from '../models/settings.model';
+import { HistoryReply } from '../models/history.model';
 
 @Injectable({ providedIn: 'root' })
 export class BeatService {
@@ -96,5 +97,14 @@ export class BeatService {
           resolve(err ? { ok: false, error: 'No answer from the feed' } : res);
         });
       });
+  }
+
+  /** Gold samples from the database, asked for through the feed. */
+  loadHistory(days: number): Promise<HistoryReply> {
+    return new Promise((resolve) => {
+      this.socket.timeout(15000).emit('history', { days }, (err: Error | null, res: HistoryReply) => {
+        resolve(err ? { ok: false, error: 'No answer from the feed' } : res);
+      });
+    });
   }
 }

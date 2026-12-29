@@ -228,6 +228,26 @@ function start(port = 1925, origin = "http://localhost:4200") {
             io.emit("settings", result.settings);
             answer({ ok: true });
         });
+        const asked = []; // timestamps of this connection's recent history requests
+        socket.on("history", async (req, reply) => {
+            const answer = typeof reply === "function" ? reply : () => { };
+
+            const now = Date.now();
+            while (asked.length && now - asked[0] > 60000) asked.shift();
+            if (asked.length >= 20) return answer({ ok: false, error: "too many requests" });
+            asked.push(now);
+
+            const days = Math.min(90, Math.max(1, Math.floor(Number(req && req.days)) || 1));
+            const bucketSeconds = days <= 1 ? 300 : days <= 7 ? 1800 : 7200;
+            try {
+                const rows = await store.loadSamples(now - days * 86400000, bucketSeconds);
+                if (!rows) return answer({ ok: false, error: "no database configured" });
+                answer({ ok: true, days, bucketSeconds, rows });
+            } catch (e) {
+                console.log("dashboard history: could not read the samples:", e.message);
+                answer({ ok: false, error: "could not read the history" });
+            }
+        });
     });
     io.listen(port);
     setInterval(saveDrops, 10 * 1000).unref(); // unref: the timer alone won't keep the process alive

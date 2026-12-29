@@ -1,0 +1,61 @@
+<div class="head">
+    <h2>Overview</h2>
+    <div class="ranges">
+        @for (r of ranges; track r.days) {
+        <button [class.active]="days() === r.days" (click)="setRange(r.days)">{{ r.label }}</button>
+        }
+        <button (click)="load()" [disabled]="loading()">Refresh</button>
+    </div>
+</div>
+
+<mat-card appearance="outlined">
+    <mat-card-content>
+        <div class="title">Gold, all characters together (the bank is not included)</div>
+
+        @if (stats(); as s) {
+        <div class="stats">
+            <span>Now <strong>{{ s.now | number }}</strong></span>
+            <span>Change <strong [class.up]="s.change >= 0" [class.down]="s.change < 0">{{ s.change >= 0 ? '+' : '' }}{{
+                    s.change | number }}</strong></span>
+            @if (s.perHour !== null) {
+            <span>Net per hour <strong>{{ s.perHour | number: '1.0-0' }}</strong></span>
+            }
+        </div>
+        }
+
+        <div class="readout">
+            @if (hovered(); as h) {
+            <span>{{ h.label }}: </span>   <strong>{{ h.gold | number }} gold</strong>
+            } @else {
+            <span class="muted">Move the mouse over the graph</span>
+            }
+        </div>
+
+        @if (error()) {
+        <p class="error">{{ error() }}</p>
+        } @else if (chart().points.length < 2) { <p class="muted">
+            @if (loading()) { Loading... } @else {
+            Not enough samples in this range yet. The feed writes one every 5 minutes per character.
+            }
+            </p>
+            } @else {
+            <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" (mousemove)="onMove($event)" (mouseleave)="hoverIdx.set(null)">
+                @for (t of chart().yTicks; track $index) {
+                <line class="grid" [attr.x1]="pad.left" [attr.x2]="W - pad.right" [attr.y1]="t.y" [attr.y2]="t.y" />
+                <text class="axis" [attr.x]="pad.left - 8" [attr.y]="t.y + 4" text-anchor="end">{{ t.label }}</text>
+                }
+                @for (t of chart().xTicks; track $index) {
+                <text class="axis" [attr.x]="t.x" [attr.y]="H - 8" [attr.text-anchor]="t.anchor">{{ t.label }}</text>
+                }
+
+                <path class="area" [attr.d]="chart().area" />
+                <path class="line" [attr.d]="chart().line" />
+
+                @if (hovered(); as h) {
+                <line class="cursor" [attr.x1]="h.x" [attr.x2]="h.x" [attr.y1]="pad.top" [attr.y2]="H - pad.bottom" />
+                <circle class="dot" [attr.cx]="h.x" [attr.cy]="h.y" r="4" />
+                }
+            </svg>
+            }
+    </mat-card-content>
+</mat-card>

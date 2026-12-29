@@ -201,6 +201,25 @@ async function loadTotals() {
   }
 }
 
+/**
+ * Gold samples since a time, averaged into buckets so a long range stays small.
+ * Returns [{ name, ts (ms), gold }] oldest first, or null when there is no database.
+ */
+async function loadSamples(sinceMs, bucketSeconds) {
+  if (!pool) return null;
+  const { rows } = await pool.query(
+    `select name,
+            (floor(extract(epoch from t) / $2::int) * $2::int * 1000)::float8 as ts,
+            avg(gold)::float8 as gold
+     from character_samples
+     where t >= to_timestamp($1::float8 / 1000)
+     group by name, ts
+     order by ts, name`,
+    [sinceMs, bucketSeconds],
+  );
+  return rows.map((r) => ({ name: r.name, ts: r.ts, gold: Math.round(r.gold) }));
+}
+
 function init() {
   pool = createPool();
   console.log(
@@ -212,4 +231,4 @@ function init() {
   process.on("exit", writePendingToDisk);
 }
 
-module.exports = { init, createPool, recordKill, recordItem, recordSample, loadTotals };
+module.exports = { init, createPool, recordKill, recordItem, recordSample, loadTotals, loadSamples };
