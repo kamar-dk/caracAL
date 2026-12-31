@@ -4,10 +4,11 @@ import { MatCardModule } from '@angular/material/card';
 import { BeatService } from '../../services/beat.service';
 import { CommandService } from '../../services/command.service';
 import { ControlsCardComponent } from '../../components/controls-card/controls-card.component';
+import { SharedCardComponent } from '../../components/shared-card/shared-card.component';
 
 @Component({
   selector: 'app-controls-page',
-  imports: [FormsModule, MatCardModule, ControlsCardComponent],
+  imports: [FormsModule, MatCardModule, ControlsCardComponent, SharedCardComponent],
   templateUrl: './controls-page.component.html',
   styleUrl: './controls-page.component.scss',
 })

@@ -21,6 +21,8 @@
     </mat-card-content>
 </mat-card>
 
+<app-shared-card />
+
 <div class="grid">
     @for (c of characters(); track c.name) {
     <app-controls-card [character]="c" />

@@ -24,6 +24,12 @@ const PLACE = (v) => {
   return ok ? null : "must be a map name or { map, x, y }";
 };
 
+const ITEM = (v, ctx) => {
+  if (typeof v !== "string" || !/^[A-Za-z0-9_]{1,40}$/.test(v)) return "must be an item id";
+  if (ctx.items && !ctx.items[v]) return `unknown item "${v}"`;
+  return null;
+};
+
 const NUMBER = (min, max) => (v) =>
   Number.isFinite(v) && v >= min && v <= max ? null : `must be a number from ${min} to ${max}`;
 
@@ -49,6 +55,11 @@ const SCHEMA = {
   // priest: heal below this share of max HP (0 = never)
   "heal.selfBelow": NUMBER(0, 1),
   "heal.partyBelow": NUMBER(0, 1),
+  // join fights on monsters a party member is already fighting (on), or only take free ones (off)
+  "party.joinFights": ENUM("on", "off"),
+  // the only items this character sells (everything else is kept)
+  "sell.items": LIST(ITEM, 0, 200),
+  "sell.merchantItems": LIST(ITEM, 0, 200),
   // characters that farm with autoCombat directly
   "combat.monsters": LIST(MONSTER, 1, 5), // priority order, the last one is the farm spot
   "combat.places": LIST(PLACE, 0, 10), // positions to rotate between, none = nearest spawn
@@ -61,6 +72,7 @@ const SCHEMA = {
   "hunt.fallbackPlaces": LIST(PLACE, 0, 10), // none = nearest spawn
   "hunt.switchMinutes": NUMBER(1, 240),
   "hunt.minXp": NUMBER(0, 1e9),
+
 };
 // ---- File access --------------------------------------------------------------
 

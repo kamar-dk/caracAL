@@ -29,6 +29,16 @@ const ROWS: Row[] = [
   },
   { path: 'heal.selfBelow', label: 'Heal itself below (share of max HP)', hint: '0.5 = half, 0 = never', kind: 'number' },
   { path: 'heal.partyBelow', label: 'Heal party members below (share of max HP)', hint: '0 = never', kind: 'number' },
+  {
+    path: 'party.joinFights',
+    label: 'Join fights on monsters a party member is fighting',
+    hint: 'off = only monsters nobody is fighting',
+    kind: 'choice',
+    choices: [
+      { value: 'on', label: 'On' },
+      { value: 'off', label: 'Off' },
+    ],
+  },
   { path: 'combat.monsters', label: 'Monsters', hint: 'rare first, farm spot last', kind: 'monsters' },
   { path: 'combat.places', label: 'Places', hint: 'map, or map:x:y, comma separated. Empty = nearest spawn', kind: 'places', allowEmpty: true },
   { path: 'combat.switchMinutes', label: 'Minutes at each place', kind: 'number' },
@@ -88,8 +98,7 @@ export class ControlsCardComponent {
   /** What the bot is using right now, script defaults included. */
   private readonly effective = computed(() => this.character().effective ?? {});
 
-  /** Only the settings this character's scripts actually read. */
-   /** Only the settings this character's scripts read, and only those of the mode it is in. */
+  /** Only the settings this character's scripts read, and only those of the mode it is in. */
   readonly rows = computed(() => {
     const effective = this.effective();
     const mode = effective['mode'];
@@ -163,7 +172,7 @@ export class ControlsCardComponent {
     this.drafts.update((d) => ({ ...d, [path]: text }));
   }
 
-  /** From the dropdown: replaces the list, or adds to it for the skip list. */
+  /** From the dropdown: replaces the list, or adds to it for lists that may be empty. */
   pick(row: Row, id: string) {
     if (!id) return;
     if (row.allowEmpty) {

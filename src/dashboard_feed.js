@@ -220,7 +220,11 @@ function start(port = 1925, origin = "http://localhost:4200") {
 
             const result = settingsStore.applyChange(
                 { character: cmd.character, path: cmd.path, value: cmd.value, unset: cmd.type === "unset" },
-                { monsters: monsterData && monsterData.monsters, characters: [...latest.keys()] },
+                {
+                    monsters: monsterData && monsterData.monsters,
+                    items: itemData && itemData.items,
+                    characters: [...latest.keys()],
+                },
             );
             if (!result.ok) return answer(result);
 

@@ -46,10 +46,52 @@
     }
 }
 
+.legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+
+    .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border: 1px solid rgba(128, 128, 128, 0.4);
+        border-radius: 14px;
+        background: none;
+        color: inherit;
+        cursor: pointer;
+        font-variant-numeric: tabular-nums;
+
+        &.off {
+            opacity: 0.4;
+            text-decoration: line-through;
+        }
+    }
+}
+
+.swatch {
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+}
+
 .readout {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
     min-height: 1.5em;
     margin-bottom: 4px;
     font-variant-numeric: tabular-nums;
+
+    .val {
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+    }
 }
 
 .muted {
@@ -78,9 +120,12 @@ svg {
 
     .line {
         fill: none;
-        stroke: #ffd24d;
-        stroke-width: 2;
+        stroke-width: 1.5;
         stroke-linejoin: round;
+
+        &.thick {
+            stroke-width: 2.5;
+        }
     }
 
     .area {
@@ -94,7 +139,6 @@ svg {
     }
 
     .dot {
-        fill: #ffd24d;
         stroke: #000;
         stroke-width: 1;
     }

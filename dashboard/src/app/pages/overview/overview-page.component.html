@@ -8,36 +8,62 @@
     </div>
 </div>
 
-<mat-card appearance="outlined">
-    <mat-card-content>
-        <div class="title">Gold, all characters together (the bank is not included)</div>
+@if (error()) {
+<p class="error">{{ error() }}</p>
+} @else if (timeline().times.length < 2) { <p class="muted">
+    @if (loading()) { Loading... } @else {
+    Not enough samples in this range yet. The feed writes one every 5 minutes per character.
+    }
+    </p>
+    } @else {
 
-        @if (stats(); as s) {
-        <div class="stats">
-            <span>Now <strong>{{ s.now | number }}</strong></span>
-            <span>Change <strong [class.up]="s.change >= 0" [class.down]="s.change < 0">{{ s.change >= 0 ? '+' : '' }}{{
-                    s.change | number }}</strong></span>
-            @if (s.perHour !== null) {
-            <span>Net per hour <strong>{{ s.perHour | number: '1.0-0' }}</strong></span>
-            }
-        </div>
-        }
+    <mat-card appearance="outlined">
+        <mat-card-content>
+            <div class="title">Gold (the bank is not included)</div>
 
-        <div class="readout">
-            @if (hovered(); as h) {
-            <span>{{ h.label }}: </span>   <strong>{{ h.gold | number }} gold</strong>
-            } @else {
-            <span class="muted">Move the mouse over the graph</span>
+            @if (stats(); as s) {
+            <div class="stats">
+                <span>Total now <strong>{{ s.now | number }}</strong></span>
+                <span>Change <strong [class.up]="s.change >= 0" [class.down]="s.change < 0">{{ s.change >= 0 ? '+' : ''
+                        }}{{
+                        s.change | number }}</strong></span>
+                @if (s.perHour !== null) {
+                <span>Net per hour <strong>{{ s.perHour | number: '1.0-0' }}</strong></span>
+                }
+            </div>
             }
-        </div>
 
-        @if (error()) {
-        <p class="error">{{ error() }}</p>
-        } @else if (chart().points.length < 2) { <p class="muted">
-            @if (loading()) { Loading... } @else {
-            Not enough samples in this range yet. The feed writes one every 5 minutes per character.
-            }
-            </p>
+            <div class="legend">
+                <button class="chip" [class.off]="!showTotal()" (click)="showTotal.set(!showTotal())"
+                    [attr.title]="showTotal() ? 'Hide the total' : 'Show the total'">
+                    <span class="swatch" [style.background]="totalColor"></span>
+                    {{ totalName }}
+                    <span class="muted">{{ totalNow() | number }}</span>
+                </button>
+                @for (c of characters(); track c.name) {
+                <button class="chip" [class.off]="c.hidden" (click)="toggle(c.name)"
+                    [attr.title]="c.hidden ? 'Show ' + c.name : 'Hide ' + c.name">
+                    <span class="swatch" [style.background]="c.color"></span>
+                    {{ c.name }}
+                    <span class="muted">{{ c.now | number }}</span>
+                </button>
+                }
+            </div>
+
+            <div class="readout">
+                @if (hover(); as h) {
+                <span>{{ h.label }}:</span>
+                @for (d of h.dots; track d.name) {
+                <span class="val"><span class="swatch" [style.background]="d.color"></span>{{ d.name }}
+                    <strong>{{ d.gold | number }}</strong></span>
+                }
+                } @else {
+                <span class="muted">Move the mouse over the graph. Click a name above to hide or show its line.</span>
+                }
+            </div>
+
+            @if (chart().lines.length === 0) {
+            <p class="muted">Nothing selected.</p>
             } @else {
             <svg [attr.viewBox]="'0 0 ' + W + ' ' + H" (mousemove)="onMove($event)" (mouseleave)="hoverIdx.set(null)">
                 @for (t of chart().yTicks; track $index) {
@@ -49,13 +75,20 @@
                 }
 
                 <path class="area" [attr.d]="chart().area" />
-                <path class="line" [attr.d]="chart().line" />
+                @for (l of chart().lines; track l.name) {
+                <path class="line" [class.thick]="l.thick" [attr.d]="l.path" [style.stroke]="l.color" />
+                }
 
-                @if (hovered(); as h) {
+                @if (hover(); as h) {
                 <line class="cursor" [attr.x1]="h.x" [attr.x2]="h.x" [attr.y1]="pad.top" [attr.y2]="H - pad.bottom" />
-                <circle class="dot" [attr.cx]="h.x" [attr.cy]="h.y" r="4" />
+                @for (d of h.dots; track d.name) {
+                @if (d.y !== undefined) {
+                <circle class="dot" [attr.cx]="h.x" [attr.cy]="d.y" r="4" [style.fill]="d.color" />
+                }
+                }
                 }
             </svg>
             }
-    </mat-card-content>
-</mat-card>
+        </mat-card-content>
+    </mat-card>
+    }

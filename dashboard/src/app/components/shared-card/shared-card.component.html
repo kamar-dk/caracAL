@@ -1,0 +1,47 @@
+<mat-card appearance="outlined" class="card">
+    <mat-card-header>
+        <mat-card-title>All characters</mat-card-title>
+    </mat-card-header>
+
+    <mat-card-content>
+        @for (row of rows; track row.path) {
+        <div class="setting">
+            <div class="label">
+                {{ row.label }}
+                <small>({{ row.hint }})</small>
+            </div>
+            <div class="now">
+                Now: {{ display(row) }}
+                @if (isShared(row)) {
+                <span class="badge">dashboard</span>
+                }
+                @if (waiting(row); as saved) {
+                <span class="badge">saved: {{ saved }}, waiting for the characters</span>
+                }
+                @if (overrides(row); as names) {
+                @if (names.length) {
+                <span class="badge warn">own list: {{ names.join(', ') }}</span>
+                }
+                }
+            </div>
+            <div class="inputs">
+                <input type="text" class="add" list="shared-items" placeholder="Add an item…" #box
+                    (change)="add(row, box.value); box.value = ''" />
+                <input type="text" class="list" [ngModel]="draft(row)" (ngModelChange)="setDraft(row.path, $event)" />
+                <button (click)="apply(row)" [disabled]="!canSend()">Apply</button>
+                <button (click)="reset(row)" [disabled]="!canSend() || !isShared(row)">Reset</button>
+            </div>
+        </div>
+        }
+
+        <datalist id="shared-items">
+            @for (i of itemOptions(); track i.id) {
+            <option [value]="i.id">{{ i.name }}</option>
+            }
+        </datalist>
+
+        @if (status()) {
+        <div class="status">{{ status() }}</div>
+        }
+    </mat-card-content>
+</mat-card>
